@@ -220,6 +220,10 @@ html.dark {
   .stat-value { @apply text-2xl sm:text-3xl font-extrabold text-forest tabular-nums font-display; }
   .stat-icon  { @apply absolute right-4 top-4 h-11 w-11 rounded-2xl grid place-items-center shadow-neu-inset-sm text-moss; }
   .stat-icon svg { @apply h-6 w-6; }
+  /* Tiles with a corner icon: slightly smaller value that never runs under the icon */
+  .stat-tile:has(.stat-icon) { container-type: inline-size; }
+  .stat-tile:has(.stat-icon) .stat-label { padding-right: 2.75rem; }
+  .stat-tile:has(.stat-icon) .stat-value { font-size: clamp(1.1rem, 10cqi, 1.75rem); line-height: 1.2; padding-right: 2.5rem; white-space: nowrap; }
 
   /* ---------- Navigation ---------- */
   .nav-link        { @apply relative flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium text-forest/75 hover:text-forest hover:shadow-neu-sm hover:translate-x-0.5 transition-all duration-200; }
