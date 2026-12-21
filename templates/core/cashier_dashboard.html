@@ -1,0 +1,56 @@
+{% extends "layouts/cashier_base.html" %}
+{% load humanize %}
+{% block title %}Cashier dashboard{% endblock %}
+{% block splash_meta %}<meta name="stockease-splash" content="1">{% endblock %}
+{% block back_button %}{% endblock %}
+{% block page_title %}Hi, {{ user.first_name|default:user.get_username }} <span class="inline-block animate-float">&#128075;</span>{% endblock %}
+{% block content %}
+<a href="{% url 'billing:invoice_create' %}" class="relative overflow-hidden flex items-center justify-between gap-4 rounded-neu p-5 sm:p-7 mb-6 shadow-neu-lg card-hover transition-transform animate-fade-up" style="background-image:linear-gradient(135deg,rgb(var(--btn-from)),rgb(var(--btn-to)));color:rgb(var(--c-ink))">
+  <span class="floating-box h-20 w-20 -right-4 -top-6 opacity-30"></span>
+  <span class="relative">
+    <span class="block text-xs font-bold uppercase tracking-widest opacity-80">Ready when you are</span>
+    <span class="block text-2xl sm:text-3xl font-extrabold font-display">Start a new sale</span>
+  </span>
+  <span class="relative h-14 w-14 shrink-0 rounded-full grid place-items-center bg-white/20 animate-pulse">
+    <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </span>
+</a>
+
+<section class="grid grid-cols-2 gap-4 mb-6 perspective">
+  <div class="stat-tile p-4 sm:p-6" data-tilt data-tilt-max="6"><span class="stat-label">My sales today</span><span class="text-2xl sm:text-3xl font-extrabold font-display tabular-nums">{{ CURRENCY }}<span data-count="{{ today_sales|default:0|floatformat:2 }}" data-decimals="2">{{ today_sales|default:0|floatformat:2 }}</span></span></div>
+  <div class="stat-tile p-4 sm:p-6" data-tilt data-tilt-max="6"><span class="stat-label">Invoices today</span><span class="text-2xl sm:text-3xl font-extrabold font-display tabular-nums" data-count="{{ today_invoice_count|default:0 }}">{{ today_invoice_count|default:0 }}</span></div>
+</section>
+
+<div class="grid md:grid-cols-[1fr_auto] gap-6">
+  <section class="neu-card p-4 sm:p-6" data-reveal>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-lg">My recent invoices</h2>
+      <a href="{% url 'billing:invoice_list' %}" class="text-sm font-semibold text-moss hover:underline">See all</a>
+    </div>
+    <ul class="flex flex-col gap-3">
+    {% for invoice in my_recent_invoices %}
+      <li>
+        <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="neu-inset p-3 flex items-center justify-between gap-3 hover:shadow-neu-sm transition-shadow">
+          <div class="min-w-0">
+            <p class="font-semibold">{{ invoice.number }}</p>
+            <p class="text-xs text-moss truncate">{{ invoice.customer.name|default:"Walk-in customer" }} · {{ invoice.created_at|naturaltime }}</p>
+          </div>
+          <span class="font-bold tabular-nums">{{ CURRENCY }}{{ invoice.total|floatformat:2|intcomma }}</span>
+        </a>
+      </li>
+    {% empty %}
+      <li class="text-sm text-moss text-center py-6">No sales in the last 7 days. Your first sale is one tap away.</li>
+    {% endfor %}
+    </ul>
+  </section>
+  <section class="neu-card p-4 sm:p-6 md:w-64 h-fit" data-reveal>
+    <h2 class="text-lg mb-3">Quick actions</h2>
+    <div class="grid grid-cols-2 md:grid-cols-1 gap-3">
+      <a href="{% url 'inventory:product_list' %}" class="neu-btn justify-start">Check stock</a>
+      <a href="{% url 'billing:customer_create' %}" class="neu-btn justify-start">Add customer</a>
+      <a href="{% url 'billing:invoice_list' %}" class="neu-btn justify-start">Find invoice</a>
+      <a href="{% url 'accounts:profile' %}" class="neu-btn justify-start">My profile</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

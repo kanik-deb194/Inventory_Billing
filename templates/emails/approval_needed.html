@@ -1,0 +1,14 @@
+{% extends "emails/base.html" %}
+{% block title %}New cashier waiting{% endblock %}
+{% block preheader %}{{ member.get_full_name|default:member.username }} verified their email and phone.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 12px;font-size:22px;color:#2E3820;">A new cashier is waiting for approval</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:23px;">This person verified their email address and mobile number:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:22px;">
+  <tr><td style="color:#6B7653;padding-right:16px;">Name</td><td><strong>{{ member.get_full_name|default:"—" }}</strong></td></tr>
+  <tr><td style="color:#6B7653;padding-right:16px;">Username</td><td>{{ member.username }}</td></tr>
+  <tr><td style="color:#6B7653;padding-right:16px;">Email</td><td>{{ member.email }}</td></tr>
+  <tr><td style="color:#6B7653;padding-right:16px;">Phone</td><td>{{ member.phone }}</td></tr>
+</table>
+{% include "emails/_button.html" with href=link label="Review sign-ups" %}
+{% endblock %}

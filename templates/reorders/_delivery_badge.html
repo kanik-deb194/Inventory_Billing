@@ -1,0 +1,4 @@
+{% if n.delivered %}<span class="badge-ok" title="Accepted by the mail / SMS server">Delivered</span>
+{% elif n.simulated %}<span class="badge-muted" title="Email / SMS isn't set up in .env, so it was saved in the dev inbox">Dev inbox only</span>
+{% elif n.error %}<span class="badge-low" title="{{ n.error }}">Failed</span>
+{% else %}<span class="badge-muted">Sending…</span>{% endif %}

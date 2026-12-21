@@ -1,0 +1,408 @@
+/* ==========================================================================
+   StockEase: neumorphism + glass theme with light and dark mode
+   Colours follow the StockEase logo greens. Build: npm run build:css
+   ========================================================================== */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Theme variables (R G B) ---------- */
+:root {
+  --c-cream: 238 237 220;   /* surface */
+  --c-forest: 38 50 18;     /* text */
+  --c-moss: 95 114 48;      /* primary (logo "Ease" green) */
+  --c-sage: 158 166 110;    /* olive accent (logo boxes) */
+  --c-lime: 143 168 74;     /* highlight */
+  --c-shade: 200 198 172;   /* dark shadow */
+  --c-glow: 255 255 246;    /* light shadow */
+  --c-danger: 166 61 47;
+  --c-warning: 154 107 30;
+  --c-ink: 250 248 230;     /* text on primary buttons */
+  --btn-from: 122 145 64;
+  --btn-to: 64 82 26;
+  --page-a: 244 243 228;
+  --page-b: 229 230 206;
+  color-scheme: light;
+}
+html.dark {
+  --c-cream: 27 34 19;
+  --c-forest: 236 239 218;
+  --c-moss: 172 196 108;
+  --c-sage: 112 124 72;
+  --c-lime: 190 214 120;
+  --c-shade: 14 19 9;
+  --c-glow: 41 52 29;
+  --c-danger: 232 132 112;
+  --c-warning: 230 184 96;
+  --c-ink: 24 31 14;
+  --btn-from: 190 212 122;
+  --btn-to: 131 158 70;
+  --page-a: 24 31 17;
+  --page-b: 17 22 12;
+  color-scheme: dark;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
+  body {
+    @apply text-forest font-sans antialiased min-h-screen flex flex-col overflow-x-hidden;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgb(var(--c-lime) / .16), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgb(var(--c-moss) / .12), transparent 60%),
+      linear-gradient(180deg, rgb(var(--page-a)), rgb(var(--page-b)));
+    background-attachment: fixed;
+    transition: background-color .4s ease, color .4s ease;
+  }
+  h1 { @apply text-2xl md:text-3xl font-extrabold tracking-tight font-display; }
+  h2 { @apply text-xl font-bold font-display; }
+  h3 { @apply text-lg font-semibold font-display; }
+  a  { @apply transition-colors; }
+  ::selection { background: rgb(var(--c-moss) / .3); }
+  :focus-visible { @apply outline-none ring-2 ring-moss ring-offset-2 ring-offset-cream; }
+  [x-cloak], .hidden-js { display: none !important; }
+  img { max-width: 100%; }
+  /* Grid and flex children may shrink, so wide tables scroll inside their card instead of widening the page. */
+  main section, main aside, main article, main form, .neu-card, .neu-card-sm, .neu-inset { min-width: 0; }
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--c-sage) / .7) transparent; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-thumb { background: rgb(var(--c-sage) / .6); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+}
+
+@layer components {
+  /* ---------- Animated background blobs ---------- */
+  .aurora { @apply fixed inset-0 -z-10 overflow-hidden pointer-events-none; }
+  .aurora span {
+    @apply absolute rounded-full animate-blob;
+    width: 42vmax; height: 42vmax; opacity: .55;
+    background: radial-gradient(circle at center, rgb(var(--c-lime) / .28), transparent 65%);
+  }
+  .aurora span:nth-child(1) { top: -18vmax; left: -12vmax; }
+  .aurora span:nth-child(2) { bottom: -20vmax; right: -14vmax; animation-delay: -6s; background: radial-gradient(circle, rgb(var(--c-moss) / .22), transparent 65%); }
+  .aurora span:nth-child(3) { top: 35%; left: 45%; width: 28vmax; height: 28vmax; animation-delay: -12s; background: radial-gradient(circle, rgb(var(--c-sage) / .22), transparent 65%); }
+
+  /* ---------- Surfaces ---------- */
+  .neu-card {
+    @apply relative bg-cream rounded-neu shadow-neu p-6 transition-[transform,box-shadow,background-color] duration-300;
+    background-image: linear-gradient(145deg, rgb(var(--c-glow) / .45), transparent 55%);
+  }
+  .neu-card-sm {
+    @apply relative bg-cream rounded-2xl shadow-neu-sm p-4 transition-[transform,box-shadow] duration-300;
+    background-image: linear-gradient(145deg, rgb(var(--c-glow) / .4), transparent 60%);
+  }
+  /* Spotlight that follows the mouse (position set by effects.js) */
+  .neu-card::before, .neu-card-sm::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    transition: opacity .3s ease;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(var(--c-lime) / .14), transparent 45%);
+  }
+  .neu-card:hover::before, .neu-card-sm:hover::before { opacity: 1; }
+  a.neu-card:hover, a.neu-card-sm:hover, .card-hover:hover { @apply -translate-y-1 shadow-neu-lg; }
+
+  .neu-inset   { @apply bg-cream rounded-2xl shadow-neu-inset p-4 transition-colors duration-300; }
+  .neu-divider { @apply h-px my-4 bg-gradient-to-r from-transparent via-sage/60 to-transparent; }
+  /* Menus that open over the page are fully solid, so nothing shows through them. */
+  .dropdown-panel {
+    background-color: rgb(var(--c-cream)); @apply shadow-neu-lg ring-1 ring-sage/40;
+    background-image: linear-gradient(145deg, rgb(var(--c-glow) / .35), transparent 60%), linear-gradient(rgb(var(--c-cream)), rgb(var(--c-cream)));
+  }
+  .avatar { @apply shrink-0 rounded-full object-cover shadow-glow ring-2 ring-cream; }
+  .avatar-initials { @apply grid place-items-center font-bold select-none; background-image: linear-gradient(135deg, rgb(var(--btn-from)), rgb(var(--btn-to))); color: rgb(var(--c-ink)); }
+  /* Sidebar: a little less round, and the scrollbar stays inside the rounded corners. */
+  .sidebar-panel { @apply rounded-2xl; scrollbar-gutter: stable; }
+  .sidebar-panel::-webkit-scrollbar-track { margin-block: 14px; }
+  .sidebar-panel::-webkit-scrollbar { width: 8px; }
+  .verify-step { @apply h-9 w-9 shrink-0 rounded-full grid place-items-center font-bold text-sm text-moss shadow-neu-sm; }
+  .verify-step.is-done { @apply text-ink shadow-glow; background-image: linear-gradient(135deg, rgb(var(--btn-from)), rgb(var(--btn-to))); }
+  /* Excel import dialog */
+  .import-dialog { @apply w-[min(32rem,calc(100vw-2rem))] rounded-neu p-6 shadow-neu-lg text-forest; background-color: rgb(var(--c-cream)); }
+  .import-dialog[open] { animation: dialog-in .22s ease-out; }
+  .import-dialog::backdrop { background: rgb(0 0 0 / .35); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .import-drop { @apply flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-sage/70 p-6 text-center cursor-pointer shadow-neu-inset-sm transition-colors hover:border-moss; }
+  .import-drop.has-file { @apply border-moss; }
+  .glass {
+    background: rgb(var(--c-cream) / .72);
+    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(160%) blur(14px);
+  }
+
+  /* ---------- Buttons ---------- */
+  .neu-btn {
+    @apply relative overflow-hidden isolate inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold
+           bg-cream text-forest shadow-neu-sm select-none whitespace-nowrap
+           transition-all duration-200 ease-out
+           hover:-translate-y-0.5 hover:shadow-neu hover:text-moss
+           active:translate-y-0 active:scale-[.98] active:shadow-neu-inset-sm
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
+  }
+  .neu-btn::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; z-index: -1;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent);
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  .neu-btn:hover::after { animation: shine 1s ease-out; }
+  .neu-btn-primary {
+    @apply neu-btn shadow-glow hover:text-ink;
+    color: rgb(var(--c-ink));
+    background-image: linear-gradient(135deg, rgb(var(--btn-from)), rgb(var(--btn-to)));
+    background-size: 160% 160%;
+  }
+  .neu-btn-primary:hover { background-position: 100% 50%; box-shadow: 0 0 0 1px rgb(var(--c-moss) / .3), 0 14px 34px -10px rgb(var(--c-moss) / .75); }
+  .neu-btn-danger  { @apply neu-btn text-danger hover:text-danger; }
+  .neu-btn-danger-solid { @apply neu-btn text-white hover:text-white; background-image: linear-gradient(135deg, #c0533f, #8f2f22); }
+  .neu-btn-sm      { @apply px-3 py-1.5 text-sm rounded-lg; }
+  .neu-icon-btn    { @apply neu-btn p-2.5 rounded-full; }
+  .ripple {
+    position: absolute; border-radius: 999px; pointer-events: none; transform: scale(0);
+    background: rgb(255 255 255 / .45); animation: ripple .6s ease-out forwards; z-index: -1;
+  }
+  .back-btn { @apply neu-btn neu-btn-sm pl-2.5 gap-1.5; }
+  .back-btn svg { @apply h-4 w-4 transition-transform duration-200; }
+  .back-btn:hover svg { @apply -translate-x-1; }
+
+  /* ---------- Forms ---------- */
+  .neu-label { @apply block mb-1.5 text-sm font-semibold text-forest; }
+  .neu-input,
+  .neu-form input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),
+  .neu-form select,
+  .neu-form textarea {
+    @apply w-full px-4 py-2.5 rounded-xl bg-cream text-forest placeholder-sage border-0
+           shadow-neu-inset-sm transition-[box-shadow,background-color] duration-200
+           focus:outline-none focus:ring-2 focus:ring-moss/60;
+  }
+  .neu-form input[type=file] {
+    @apply w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0
+           file:bg-moss file:text-ink file:font-semibold file:cursor-pointer;
+  }
+  .neu-form input[type=checkbox], .neu-form input[type=radio] { @apply h-4 w-4 accent-moss; }
+  .neu-form textarea { @apply min-h-[6rem]; }
+  .neu-form .is-invalid, .neu-input.is-invalid { @apply ring-2 ring-danger/70; }
+  .field-error { @apply mt-1 text-sm text-danger font-medium; }
+  .field-help  { @apply mt-1 text-xs text-moss; }
+  .password-wrap { @apply relative; }
+  .password-wrap input { padding-right: 3rem !important; }
+  .password-toggle {
+    @apply absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 grid place-items-center rounded-lg text-moss
+           hover:text-forest hover:shadow-neu-sm transition-all;
+  }
+  .password-toggle svg { @apply h-5 w-5; }
+  .caps-warning { @apply mt-1 text-xs font-semibold text-warning; }
+
+  /* ---------- Tables ---------- */
+  .neu-table-wrap { @apply neu-inset p-2 overflow-x-auto; }
+  .neu-table      { @apply w-full text-left text-sm; }
+  .neu-table thead th { @apply px-4 py-3 text-xs font-bold uppercase tracking-wider text-moss whitespace-nowrap; }
+  .neu-table tbody tr { @apply border-t border-sage/25 transition-colors duration-150; }
+  .neu-table tbody tr:hover { background: linear-gradient(90deg, rgb(var(--c-lime) / .12), transparent 70%); box-shadow: inset 3px 0 0 rgb(var(--c-moss)); }
+  .neu-table tbody td { @apply px-4 py-3 align-middle; }
+
+  /* ---------- Badges ---------- */
+  .badge         { @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold shadow-neu-inset-sm whitespace-nowrap; }
+  .badge-ok      { @apply badge text-moss; }
+  .badge-low     { @apply badge text-warning; }
+  .badge-out     { @apply badge text-danger; }
+  .badge-muted   { @apply badge text-forest/60; }
+
+  /* ---------- Stat tiles ---------- */
+  .stat-tile  { @apply neu-card flex flex-col gap-1 overflow-hidden; }
+  .stat-label { @apply text-xs font-bold uppercase tracking-wider text-moss; }
+  .stat-value { @apply text-2xl sm:text-3xl font-extrabold text-forest tabular-nums font-display; }
+  .stat-icon  { @apply absolute right-4 top-4 h-11 w-11 rounded-2xl grid place-items-center shadow-neu-inset-sm text-moss; }
+  .stat-icon svg { @apply h-6 w-6; }
+
+  /* ---------- Navigation ---------- */
+  .nav-link        { @apply relative flex items-center gap-3 px-4 py-2.5 rounded-xl font-medium text-forest/75 hover:text-forest hover:shadow-neu-sm hover:translate-x-0.5 transition-all duration-200; }
+  .nav-link svg    { @apply h-5 w-5 shrink-0 text-moss transition-transform duration-200; }
+  .nav-link:hover svg { @apply scale-110; }
+  .nav-link.active { @apply text-forest shadow-neu-inset-sm font-semibold; }
+  .nav-link.active::before { content: ""; @apply absolute left-0 top-2 bottom-2 w-1 rounded-full bg-moss; }
+  .bottom-nav-link        { @apply relative flex flex-col items-center gap-0.5 px-2 py-2 rounded-xl text-[11px] font-semibold text-forest/70 transition-all; }
+  .bottom-nav-link svg    { @apply h-6 w-6 transition-transform duration-200; }
+  .bottom-nav-link.active { @apply text-moss shadow-neu-inset-sm; }
+  .bottom-nav-link.active svg { @apply -translate-y-0.5 scale-110; }
+  .bottom-nav-fab {
+    @apply -mt-8 h-14 w-14 rounded-full grid place-items-center shadow-glow mx-auto transition-transform duration-200 hover:scale-105 active:scale-95;
+    color: rgb(var(--c-ink));
+    background-image: linear-gradient(135deg, rgb(var(--btn-from)), rgb(var(--btn-to)));
+  }
+
+  /* ---------- Header ---------- */
+  .site-header { @apply sticky top-0 z-40 glass transition-shadow duration-300; }
+  .site-header::after {
+    content: ""; @apply absolute inset-x-0 bottom-0 h-[3px];
+    background: linear-gradient(90deg, rgb(var(--c-moss)), rgb(var(--c-lime)), rgb(var(--c-sage)), rgb(var(--c-moss)));
+    background-size: 300% 100%; animation: gradient-x 8s ease infinite;
+  }
+  .site-header.is-scrolled { @apply shadow-neu; }
+  .brand-mark { @apply relative shrink-0 rounded-2xl p-1 shadow-neu-sm transition-transform duration-500; background: rgb(244 243 226); }
+  .brand:hover .brand-mark { transform: rotate(-6deg) scale(1.06); }
+  .wordmark { @apply font-display font-extrabold tracking-tight leading-none; }
+  .wordmark .w1 { color: rgb(var(--c-forest)); }
+  .wordmark .w2 {
+    background: linear-gradient(90deg, rgb(var(--c-moss)), rgb(var(--c-lime)));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .header-chip { @apply hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold text-moss shadow-neu-inset-sm; }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { @apply neu-icon-btn h-11 w-11 p-0; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  .theme-toggle svg { @apply absolute h-5 w-5 transition-all duration-500; }
+  .theme-toggle .icon-sun { @apply text-warning; }
+  html.dark .theme-toggle .icon-sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
+  html:not(.dark) .theme-toggle .icon-moon { opacity: 0; transform: rotate(90deg) scale(.4); }
+
+  /* ---------- Flash messages ---------- */
+  .toast         { @apply relative overflow-hidden neu-card-sm flex items-start gap-3 border-l-4 pr-3 transition-all duration-300 animate-fade-up; background-color: rgb(var(--c-cream)); }
+  .toast.is-leaving { animation: toast-out .35s ease forwards !important; }
+  .toast-success { @apply toast border-moss; }
+  .toast-error   { @apply toast border-danger; }
+  .toast-warning { @apply toast border-warning; }
+  .toast-info    { @apply toast border-sage; }
+  .toast-progress { @apply absolute left-0 bottom-0 h-0.5 bg-moss/60 rounded-full; animation: toast-progress var(--toast-ms, 5000ms) linear forwards; }
+  .toast:hover .toast-progress { animation-play-state: paused; }
+  .toast-error .toast-progress { @apply bg-danger/60; }
+  .toast-warning .toast-progress { @apply bg-warning/70; }
+
+  /* ---------- Modal / drawer ---------- */
+  .neu-modal-backdrop { @apply fixed inset-0 z-[60] flex items-center justify-center bg-black/30 backdrop-blur-sm p-4; }
+  .neu-modal-backdrop > div { @apply animate-pop; }
+  .drawer-backdrop { @apply fixed inset-0 z-40 bg-black/30 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden; }
+  .drawer-open .drawer-backdrop { @apply opacity-100 pointer-events-auto; }
+
+  /* ---------- Charts ---------- */
+  .bar-track { @apply h-3 w-full rounded-full shadow-neu-inset-sm overflow-hidden; }
+  .bar-fill  { @apply h-full rounded-full transition-[width] duration-1000 ease-out; background-image: linear-gradient(90deg, rgb(var(--c-sage)), rgb(var(--c-moss)), rgb(var(--c-lime))); }
+
+  /* SVG sales chart + tooltips (static/js/reports-charts.js) */
+  .chart-area { @apply w-full; }
+  .chart-grid  { stroke: rgb(var(--c-sage) / .35); stroke-width: 1; stroke-dasharray: 3 4; }
+  .chart-axis  { stroke: rgb(var(--c-sage) / .8); stroke-width: 1.2; }
+  .chart-label { fill: rgb(var(--c-moss)); font-size: 11px; font-weight: 600; }
+  .chart-line  { fill: none; stroke: rgb(var(--c-moss)); stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 4px 6px rgb(var(--c-moss) / .25)); }
+  .chart-avg   { fill: none; stroke: rgb(var(--c-warning)); stroke-width: 1.8; stroke-dasharray: 6 5; opacity: .85; }
+  .chart-dot   { fill: rgb(var(--c-cream)); stroke: rgb(var(--c-moss)); stroke-width: 1.6; }
+  .chart-focus { fill: rgb(var(--c-lime)); stroke: rgb(var(--c-cream)); stroke-width: 3; filter: drop-shadow(0 0 6px rgb(var(--c-lime) / .7)); }
+  .chart-cross { stroke: rgb(var(--c-forest) / .45); stroke-width: 1; stroke-dasharray: 4 3; }
+  .chart-holiday { fill: rgb(var(--c-sage) / .12); }
+  .chart-grad-top { stop-color: rgb(var(--c-moss)); stop-opacity: .42; }
+  .chart-grad-bottom { stop-color: rgb(var(--c-moss)); stop-opacity: 0; }
+  .chart-key { @apply inline-block h-1 w-5 rounded-full; }
+  .chart-key-line { background: rgb(var(--c-moss)); }
+  .chart-key-avg { background: repeating-linear-gradient(90deg, rgb(var(--c-warning)) 0 5px, transparent 5px 8px); }
+  .chart-key-holiday { @apply h-3 w-3 rounded; background: rgb(var(--c-sage) / .3); }
+  .chart-tip { @apply absolute left-0 top-0 z-20 min-w-[11rem] rounded-xl px-3 py-2 text-xs shadow-neu-lg ring-1 ring-sage/40 pointer-events-none opacity-0 transition-opacity duration-150; background-color: rgb(var(--c-cream)); }
+  .chart-tip.is-visible { @apply opacity-100; }
+  .chart-tip-title { @apply font-bold text-sm text-forest mb-1; }
+  .chart-tip-row { @apply flex justify-between gap-4 py-0.5; }
+  .chart-tip-key { @apply text-moss; }
+  .chart-tip-val { @apply font-semibold tabular-nums text-forest; }
+  .chart-bar-row { @apply rounded-xl -mx-2 px-2 py-1 outline-none transition-colors cursor-default; }
+  .chart-bar-row:hover, .chart-bar-row:focus-visible { background: rgb(var(--c-sage) / .12); }
+
+  /* ---------- Images ---------- */
+  .product-thumb { @apply h-12 w-12 rounded-xl object-cover shadow-neu-sm bg-cream; }
+  .logo-plate { @apply rounded-3xl p-4 shadow-neu; background: rgb(244 243 226); }
+
+  /* ---------- Page loader (splash) ---------- */
+  .page-loader { @apply fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-cream transition-[opacity,visibility] duration-500; }
+  html:not(.show-splash) .page-loader, html.splash-done .page-loader { opacity: 0; visibility: hidden; pointer-events: none; }
+  /* Safety net: the splash always disappears after 2.5 s, even if JavaScript fails. */
+  html.show-splash .page-loader { animation: splash-hide .4s ease 2.5s forwards; }
+  .loader-ring { @apply relative h-28 w-28 grid place-items-center; }
+  .loader-ring::before {
+    content: ""; @apply absolute inset-0 rounded-full;
+    background: conic-gradient(from 0deg, transparent 0 25%, rgb(var(--c-moss)) 60%, rgb(var(--c-lime)));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+    animation: spin-slow .9s linear infinite;
+  }
+  .loader-ring img { @apply h-16 w-16 rounded-2xl p-1 animate-pulse; background: rgb(244 243 226); }
+
+  /* ---------- Top progress bar on navigation ---------- */
+  .nav-progress {
+    @apply fixed top-0 left-0 z-[90] h-[3px] w-0 opacity-0 pointer-events-none;
+    background: linear-gradient(90deg, rgb(var(--c-moss)), rgb(var(--c-lime)));
+    box-shadow: 0 0 10px rgb(var(--c-lime) / .8);
+  }
+  .nav-progress.is-active { @apply opacity-100; width: 80%; transition: width 4s cubic-bezier(.1,.7,.2,1), opacity .2s; }
+
+  /* ---------- Cursor effect (mouse devices only) ---------- */
+  .cursor-fx { @apply fixed inset-0 z-[80] pointer-events-none hidden; }
+  @media (hover: hover) and (pointer: fine) { .cursor-fx.is-ready { display: block; } }
+  .cursor-fx > span { position: absolute; left: 0; top: 0; border-radius: 9999px; opacity: 0; transition: opacity .25s ease; will-change: transform; }
+  .cursor-fx.is-visible > span { opacity: 1; }
+  .cursor-dot {
+    width: 8px; height: 8px; margin: -4px 0 0 -4px;
+    background: radial-gradient(circle at 35% 35%, rgb(var(--c-glow)), rgb(var(--c-lime)) 45%, rgb(var(--c-moss)));
+    box-shadow: 0 0 10px 2px rgb(var(--c-lime) / .55);
+  }
+  .cursor-ring {
+    width: 40px; height: 40px; margin: -20px 0 0 -20px; padding: 2px;
+    background: conic-gradient(from 0deg, rgb(var(--c-lime)), rgb(var(--c-moss) / .15), rgb(var(--c-sage)), rgb(var(--c-moss) / .15), rgb(var(--c-lime)));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    filter: drop-shadow(0 0 6px rgb(var(--c-lime) / .55));
+    transition: opacity .25s ease, width .25s cubic-bezier(.2,.8,.2,1.2), height .25s cubic-bezier(.2,.8,.2,1.2), margin .25s cubic-bezier(.2,.8,.2,1.2), padding .25s ease;
+  }
+  .cursor-fx.is-hover .cursor-ring { width: 62px; height: 62px; margin: -31px 0 0 -31px; padding: 3px; }
+  .cursor-fx.is-hover .cursor-dot { box-shadow: 0 0 16px 5px rgb(var(--c-lime) / .6); }
+  .cursor-fx.is-down .cursor-ring { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
+  .cursor-fx.is-text .cursor-ring { width: 6px; height: 30px; margin: -15px 0 0 -3px; border-radius: 4px; }
+  .cursor-fx.is-text .cursor-trail { opacity: 0 !important; }
+  .cursor-trail { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: rgb(var(--c-lime) / .5); filter: blur(.5px); }
+  .cursor-trail:nth-child(2) { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: rgb(var(--c-lime) / .4); }
+  .cursor-trail:nth-child(3) { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; background: rgb(var(--c-sage) / .35); }
+  .cursor-trail:nth-child(4) { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: rgb(var(--c-sage) / .28); }
+  .cursor-trail:nth-child(5) { width: 3px; height: 3px; margin: -1.5px 0 0 -1.5px; background: rgb(var(--c-sage) / .2); }
+  .cursor-spark {
+    @apply fixed z-[81] pointer-events-none rounded-full;
+    width: 6px; height: 6px; margin: -3px 0 0 -3px;
+    background: linear-gradient(135deg, rgb(var(--c-lime)), rgb(var(--c-moss)));
+    box-shadow: 0 0 6px rgb(var(--c-lime) / .6);
+    animation: cursor-spark .6s cubic-bezier(.15,.7,.3,1) forwards;
+  }
+
+  /* ---------- Scroll reveal ---------- */
+  .reveal-ready [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+  .reveal-ready [data-reveal].is-visible { opacity: 1; transform: none; }
+
+  /* ---------- 3D tilt ---------- */
+  [data-tilt] { transform-style: preserve-3d; will-change: transform; }
+  [data-tilt] .tilt-pop { transform: translateZ(30px); }
+
+  /* ---------- Scroll to top ---------- */
+  .to-top { @apply fixed right-4 bottom-24 md:bottom-6 z-40 neu-icon-btn h-11 w-11 p-0 opacity-0 translate-y-4 pointer-events-none transition-all duration-300; }
+  .to-top.is-visible { @apply opacity-100 translate-y-0 pointer-events-auto; }
+
+  /* ---------- Landing page helpers ---------- */
+  .hero-title { @apply font-display font-extrabold tracking-tight leading-[1.05]; }
+  .text-gradient {
+    background: linear-gradient(90deg, rgb(var(--c-moss)), rgb(var(--c-lime)), rgb(var(--c-moss)));
+    background-size: 200% 100%; animation: gradient-x 6s ease infinite;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .floating-box { @apply absolute rounded-2xl shadow-neu animate-float-rot; background-image: linear-gradient(145deg, rgb(var(--c-sage)), rgb(var(--c-moss))); }
+  .step-num { @apply h-10 w-10 shrink-0 rounded-full grid place-items-center font-bold shadow-neu-inset-sm text-moss; }
+  kbd { @apply px-1.5 py-0.5 rounded-md text-[11px] font-semibold shadow-neu-inset-sm; }
+}
+
+@layer utilities {
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  .perspective { perspective: 1000px; }
+}
+
+@keyframes splash-hide { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
+@keyframes toast-progress { from { width: 100%; } to { width: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes cursor-spark { 0% { transform: translate(0,0) scale(var(--s, 1)); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(1.5rem) scale(.96); } }
+@keyframes shine { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(280%) skewX(-20deg); } }
+@keyframes gradient-x { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .cursor-fx, .cursor-spark { display: none !important; }
+}

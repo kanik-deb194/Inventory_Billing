@@ -1,0 +1,10 @@
+{% autoescape off %}
+A new cashier is waiting for approval.
+
+Name: {{ member.get_full_name|default:"-" }}
+Username: {{ member.username }}
+Email: {{ member.email }} (verified)
+Phone: {{ member.phone }} (verified)
+
+Review sign-ups: {{ link }}
+{% endautoescape %}

@@ -1,0 +1,22 @@
+{% extends base_template|default:"layouts/manager_base.html" %}
+{% block title %}{% if object %}Edit customer{% else %}Add customer{% endif %}{% endblock %}
+{% block page_title %}{% if object %}Edit {{ object.name }}{% else %}Add customer{% endif %}{% endblock %}
+{% block page_actions %}<a href="{% url 'billing:customer_list' %}" class="neu-btn neu-btn-sm">Back</a>{% endblock %}
+{% block content %}
+<div class="neu-card max-w-xl">
+  <div class="flex items-center gap-4 mb-6">
+    {% if object %}{% include "partials/avatar.html" with person=object size="h-20 w-20 text-2xl" id="customer-photo" %}
+    {% else %}<span id="customer-photo" class="avatar avatar-initials h-20 w-20 text-2xl" aria-hidden="true">+</span>{% endif %}
+    <div><p class="font-semibold">Customer photo</p><p class="text-xs text-moss">Helps cashiers recognise regular customers.</p></div>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="neu-form" novalidate data-validate>
+    {% csrf_token %}
+    {% include "partials/form_errors.html" with form=form %}
+    {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+    <div class="flex gap-3 mt-2">
+      <button type="submit" class="neu-btn-primary">Save</button>
+      <a href="{% url 'billing:customer_list' %}" class="neu-btn">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "layouts/manager_base.html" %}
+{% load static %}
+{% block title %}Low stock{% endblock %}
+{% block page_title %}Low stock{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">Products at or below their reorder level. A reorder request is created automatically for each one.</p>{% endblock %}
+{% block page_actions %}{% include "partials/excel_tools.html" with kind="low_stock" title="low stock" %}<a href="{% url 'reorders:reorder_list' %}" class="neu-btn">Reorder requests</a>{% endblock %}
+{% block content %}
+<div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+{% for product in products %}
+  <article class="neu-card flex gap-4">
+    <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/placeholder-product.svg' %}{% endif %}" alt="{{ product.name }}" class="product-thumb h-16 w-16" width="64" height="64" loading="lazy">
+    <div class="flex-1 min-w-0">
+      <a href="{% url 'inventory:product_detail' product.pk %}" class="font-semibold block truncate hover:text-moss">{{ product.name }}</a>
+      <p class="text-xs text-moss mb-2">{{ product.supplier.name|default:"No supplier" }}</p>
+      <div class="bar-track mb-2"><div class="bar-fill" data-bar-value="{{ product.quantity }}" data-bar-max="{{ product.reorder_level }}" style="width:0"></div></div>
+      <div class="flex items-center justify-between text-sm">
+        <span class="{% if product.quantity == 0 %}badge-out{% else %}badge-low{% endif %}">{{ product.quantity }} / {{ product.reorder_level }}</span>
+        {% if product.has_open_reorder %}<span class="text-xs text-moss">Reorder pending</span>{% endif %}
+      </div>
+    </div>
+  </article>
+{% empty %}
+  <div class="neu-card md:col-span-2 xl:col-span-3 text-center py-12">
+    <p class="text-4xl mb-2" aria-hidden="true">&#10003;</p>
+    <p class="font-semibold">All products are above their reorder level.</p>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/reports-charts.js' %}" defer></script>{% endblock %}

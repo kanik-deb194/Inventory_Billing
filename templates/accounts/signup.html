@@ -1,0 +1,16 @@
+{% extends "layouts/auth_base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block brand_title %}Join your team on StockEase{% endblock %}
+{% block brand_text %}Create a cashier account. A manager approves it, then you can start selling.{% endblock %}
+{% block content %}
+<div class="mb-7">
+  <h1 class="text-2xl">Create your account</h1>
+  <p class="text-sm text-moss mt-1">New accounts are <strong>cashiers</strong>. You'll confirm your email (link) and mobile number (SMS code), then a manager approves you.</p>
+</div>
+<form method="post" action="{% url 'accounts:signup' %}" class="neu-form" novalidate data-validate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" with form=form %}
+  <button type="submit" class="neu-btn-primary w-full py-3 text-base mt-2">Request account</button>
+</form>
+<p class="text-sm text-center text-moss mt-6">Already approved? <a href="{% url 'accounts:login' %}" class="font-semibold text-forest underline decoration-moss/40 underline-offset-4">Log in</a></p>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% comment %}
+  Cashier area: phone-first with a bottom navigation bar, and a wider layout on laptops.
+{% endcomment %}
+{% block body_class %}cashier-area{% endblock %}
+{% block layout %}
+<main id="main" class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-4 py-5">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-5 animate-fade-up">
+    <div class="flex items-center gap-3 min-w-0">
+      {% block back_button %}{% url 'core:cashier_dashboard' as dash_url %}{% include "partials/back_button.html" with fallback=dash_url %}{% endblock %}
+      <h1 class="text-xl md:text-2xl truncate">{% block page_title %}{% endblock %}</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">{% block page_actions %}{% endblock %}</div>
+  </div>
+  {% block content %}{% endblock %}
+</main>
+{% include "partials/cashier_nav.html" %}
+{% endblock %}

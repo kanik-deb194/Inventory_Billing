@@ -1,0 +1,11 @@
+{% extends "emails/base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block preheader %}One click to confirm your email for {{ SITE_NAME }}.{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 12px;font-size:22px;color:#2E3820;">Hi {{ user_name }}, please confirm your email</h1>
+<p style="margin:0 0 8px;font-size:15px;line-height:23px;">Thanks for signing up for {{ SITE_NAME }}. Click the button below to prove this email address is yours.</p>
+{% include "emails/_button.html" with href=link label="Verify my email" %}
+<p style="margin:0 0 8px;font-size:13px;line-height:20px;color:#6B7653;">The link works for {{ hours }} hours. After your email and phone are verified, a manager will approve your account.</p>
+<p style="margin:16px 0 0;font-size:12px;line-height:18px;color:#6B7653;word-break:break-all;">Button not working? Copy this link into your browser:<br><a href="{{ link }}" style="color:#455230;">{{ link }}</a></p>
+<p style="margin:16px 0 0;font-size:12px;color:#6B7653;">Didn't sign up? You can ignore this email.</p>
+{% endblock %}

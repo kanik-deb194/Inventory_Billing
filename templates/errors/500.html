@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}Stand-alone: rendered with no request context, so it can't depend on the user or the database.{% endcomment %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server error · StockEase</title>
+  <script src="{% static 'js/theme-init.js' %}"></script>
+  <link rel="icon" href="{% static 'images/favicon-stockease.ico' %}?v=5">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+</head>
+<body class="min-h-screen flex items-center justify-center p-6">
+  <div class="neu-card max-w-md w-full text-center p-10">
+    <span class="brand-mark inline-block mb-4"><img src="{% static 'images/logo-mark-128.png' %}" alt="StockEase" width="64" height="64" class="h-16 w-16"></span>
+    <p class="text-7xl font-extrabold text-gradient mb-2" aria-hidden="true">500</p>
+    <h1 class="mb-3">Something went wrong</h1>
+    <p class="text-moss mb-8">An unexpected error happened on our side. Your data is safe. Please try again in a moment.</p>
+    <a href="/" class="neu-btn-primary">Go home</a>
+  </div>
+</body>
+</html>

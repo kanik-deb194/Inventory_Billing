@@ -1,0 +1,60 @@
+{% extends base_template|default:"layouts/manager_base.html" %}
+{% block title %}Invoices{% endblock %}
+{% block page_title %}Invoices{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">Search by customer, invoice number or date range.</p>{% endblock %}
+{% block page_actions %}{% include "partials/excel_tools.html" with kind="invoices" title="invoices" %}<a href="{% url 'billing:invoice_create' %}" class="neu-btn-primary {% if user.role != 'manager' %}neu-btn-sm{% endif %}">New invoice</a>{% endblock %}
+{% block content %}
+<form method="get" class="neu-card p-4 mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto] items-end neu-form" role="search" data-invoice-search>
+  <div class="sm:col-span-2 lg:col-span-1">
+    <label for="q" class="neu-label">Customer or invoice no.</label>
+    <input type="search" id="q" name="q" data-shortcut-search value="{{ q|default:'' }}" placeholder="e.g. Rahim or INV-0012" autocomplete="off">
+  </div>
+  <div><label for="date_from" class="neu-label">From</label><input type="date" id="date_from" name="date_from" value="{{ date_from|default:'' }}"></div>
+  <div><label for="date_to" class="neu-label">To</label><input type="date" id="date_to" name="date_to" value="{{ date_to|default:'' }}"></div>
+  <button type="submit" class="neu-btn">Search</button>
+  <a href="{% url 'billing:invoice_list' %}" class="neu-btn">Clear</a>
+</form>
+
+<div class="neu-card p-4 md:p-6">
+  {% if search_total is not None %}<p class="text-sm text-moss mb-3">{{ page_obj.paginator.count }} result{{ page_obj.paginator.count|pluralize }} · total {{ CURRENCY|default:"৳" }}{{ search_total|floatformat:2 }}</p>{% endif %}
+
+  <!-- PC: table -->
+  <div class="neu-table-wrap hidden md:block">
+    <table class="neu-table">
+      <thead><tr><th>Invoice</th><th>Customer</th><th>Cashier</th><th>Date</th><th class="text-right">Items</th><th class="text-right">Total</th><th></th></tr></thead>
+      <tbody>
+      {% for invoice in page_obj %}
+        <tr>
+          <td class="font-semibold">{{ invoice.number }}</td>
+          <td>{{ invoice.customer.name|default:"Walk-in customer" }}</td>
+          <td>{{ invoice.cashier.get_username }}</td>
+          <td>{{ invoice.created_at|date:"d M Y, H:i" }}</td>
+          <td class="text-right">{{ invoice.item_count|default:invoice.items.count }}</td>
+          <td class="text-right font-semibold tabular-nums">{{ CURRENCY|default:"৳" }}{{ invoice.total|floatformat:2 }}</td>
+          <td class="text-right whitespace-nowrap">
+            <a href="{% url 'billing:invoice_detail' invoice.pk %}" class="neu-btn neu-btn-sm">View</a>
+            <a href="{% url 'billing:invoice_pdf' invoice.pk %}" class="neu-btn neu-btn-sm" download data-download title="Download PDF">PDF</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="text-center text-moss py-10">No invoices found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Phone: cards -->
+  <ul class="md:hidden flex flex-col gap-3">
+  {% for invoice in page_obj %}
+    <li><a href="{% url 'billing:invoice_detail' invoice.pk %}" class="neu-inset p-3 flex items-center justify-between gap-3">
+      <div class="min-w-0"><p class="font-semibold">{{ invoice.number }}</p><p class="text-xs text-moss truncate">{{ invoice.customer.name|default:"Walk-in customer" }} · {{ invoice.created_at|date:"d M, H:i" }}</p></div>
+      <span class="font-bold tabular-nums">{{ CURRENCY|default:"৳" }}{{ invoice.total|floatformat:2 }}</span>
+    </a></li>
+  {% empty %}
+    <li class="text-center text-moss py-8">No invoices found.</li>
+  {% endfor %}
+  </ul>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/invoice-search.js' %}" defer></script>{% endblock %}

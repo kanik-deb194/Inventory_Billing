@@ -1,0 +1,86 @@
+import json
+from decimal import Decimal
+
+from django import forms
+
+from apps.core.validators import validate_plain_text
+
+from .models import Customer
+
+MAX_LINES = 100
+MAX_QTY_PER_LINE = 10000
+
+
+class CustomerForm(forms.ModelForm):
+    class Meta:
+        model = Customer
+        fields = ("photo", "name", "phone", "email")
+        help_texts = {
+            "phone": "Used to find the customer's invoices quickly.",
+            "photo": "Optional. JPG, PNG or WebP, up to 2 MB.",
+        }
+        widgets = {
+            "photo": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp", "data-image-input": "", "data-preview": "customer-photo"}),
+        }
+
+    def clean_name(self):
+        return self.cleaned_data["name"].strip()
+
+    def clean_phone(self):
+        phone = (self.cleaned_data.get("phone") or "").strip()
+        if phone:
+            qs = Customer.objects.filter(phone=phone)
+            if self.instance.pk:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise forms.ValidationError("A customer with this phone number already exists.")
+        return phone
+
+
+class InvoiceForm(forms.Form):
+    customer = forms.ModelChoiceField(
+        queryset=Customer.objects.all(), required=False, empty_label="Walk-in customer",
+    )
+    discount = forms.DecimalField(
+        min_value=Decimal("0"), max_digits=12, decimal_places=2, required=False, initial=Decimal("0"),
+        widget=forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
+    )
+    notes = forms.CharField(
+        max_length=500, required=False, validators=[validate_plain_text],
+        widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Optional"}),
+    )
+    items_json = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    def clean_discount(self):
+        return self.cleaned_data.get("discount") or Decimal("0")
+
+    def clean_items_json(self):
+        """Read the cart sent by the browser. Only product_id and quantity are used."""
+        raw = self.cleaned_data.get("items_json") or "[]"
+        try:
+            data = json.loads(raw)
+        except (TypeError, ValueError):
+            raise forms.ValidationError("The item list was not sent correctly. Please try again.")
+        if not isinstance(data, list):
+            raise forms.ValidationError("The item list was not sent correctly. Please try again.")
+        if not data:
+            raise forms.ValidationError("Add at least one product to the invoice.")
+        if len(data) > MAX_LINES:
+            raise forms.ValidationError(f"An invoice can have at most {MAX_LINES} different products.")
+
+        merged = {}
+        for row in data:
+            if not isinstance(row, dict):
+                raise forms.ValidationError("The item list was not sent correctly. Please try again.")
+            try:
+                product_id = int(row.get("product_id"))
+                quantity = int(row.get("quantity"))
+            except (TypeError, ValueError):
+                raise forms.ValidationError("Every item needs a valid product and quantity.")
+            if product_id <= 0 or quantity < 1:
+                raise forms.ValidationError("Quantities must be at least 1.")
+            merged[product_id] = merged.get(product_id, 0) + quantity
+            if merged[product_id] > MAX_QTY_PER_LINE:
+                raise forms.ValidationError(f"Quantity can't be more than {MAX_QTY_PER_LINE} for one product.")
+        self.cleaned_items = [{"product_id": pid, "quantity": qty} for pid, qty in merged.items()]
+        return raw

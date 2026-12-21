@@ -1,0 +1,78 @@
+{% extends "layouts/auth_base.html" %}
+{% block title %}Verify your account{% endblock %}
+{% block brand_title %}Almost there, {{ member.first_name|default:member.username }}!{% endblock %}
+{% block brand_text %}We check that your email and phone are real. Then a manager approves your account and you can start selling.{% endblock %}
+{% block content %}
+<div id="verify-root" data-status-url="{% url 'accounts:verify_status' token %}" data-email-verified="{{ state.email_verified|yesno:'1,0' }}" data-phone-verified="{{ state.phone_verified|yesno:'1,0' }}">
+  <div class="mb-6">
+    <h1 class="text-2xl">Verify your account</h1>
+    <p class="text-sm text-moss mt-1">Two quick steps. This page updates by itself when you click the link in your email.</p>
+  </div>
+
+  <!-- Step 1: email -->
+  <section class="rounded-2xl shadow-neu-inset-sm p-4 mb-4">
+    <div class="flex items-start gap-3">
+      <span class="verify-step {% if state.email_verified %}is-done{% endif %}" aria-hidden="true">
+        {% if state.email_verified %}&#10003;{% else %}1{% endif %}
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="font-semibold">Email address</p>
+        <p class="text-xs text-moss break-all">{{ member.email }}</p>
+        {% if state.email_verified %}
+          <span class="badge-ok mt-2 inline-flex">Verified</span>
+        {% else %}
+          <p class="text-sm mt-2">Open the email from StockEase and click <strong>Verify my email</strong>. Check spam if you can't see it.</p>
+          <p class="text-xs text-moss mt-2 flex items-center gap-2" data-verify-waiting><span class="h-2 w-2 rounded-full bg-warning animate-pulse"></span>Waiting for you to click the link…</p>
+          <form method="post" class="mt-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="resend_email">
+            <button type="submit" class="neu-btn neu-btn-sm">Send the link again</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 2: phone -->
+  <section class="rounded-2xl shadow-neu-inset-sm p-4">
+    <div class="flex items-start gap-3">
+      <span class="verify-step {% if state.phone_verified %}is-done{% endif %}" aria-hidden="true">
+        {% if state.phone_verified %}&#10003;{% else %}2{% endif %}
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="font-semibold">Mobile number</p>
+        <p class="text-xs text-moss">{{ member.phone }}</p>
+        {% if state.phone_verified %}
+          <span class="badge-ok mt-2 inline-flex">Verified</span>
+        {% else %}
+          <form method="post" class="mt-3 neu-form" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="code">
+            <label for="code" class="neu-label">6-digit code from the SMS</label>
+            <div class="flex gap-2">
+              <input id="code" name="code" class="neu-input text-center tracking-[.5em] font-bold text-lg" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required {% if code_error %}aria-invalid="true"{% endif %}>
+              <button type="submit" class="neu-btn-primary shrink-0">Verify</button>
+            </div>
+            {% if code_error %}<p class="field-error" data-server-error>{{ code_error }}</p>{% endif %}
+          </form>
+          <form method="post" class="mt-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="resend_sms">
+            <button type="submit" class="neu-btn neu-btn-sm" data-resend data-resend-in="{{ state.resend_in }}">Send a new code</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% if dev_inbox %}
+    <div class="mt-5 rounded-2xl border border-dashed border-sage p-4 text-sm">
+      <p class="font-semibold">Demo mode</p>
+      <p class="text-moss text-xs mt-1">Real email or SMS isn't set up in <code>.env</code> yet, so the link and the code are kept in the dev inbox instead of being sent.</p>
+      <a href="{% url 'core:dev_inbox' %}" class="neu-btn neu-btn-sm mt-3" target="_blank" rel="noopener">Open dev inbox</a>
+    </div>
+  {% endif %}
+</div>
+<p class="text-sm text-center text-moss mt-6">Already finished? <a href="{% url 'accounts:login' %}" class="font-semibold text-forest underline decoration-moss/40 underline-offset-4">Log in</a></p>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/verify.js' %}" defer></script>{% endblock %}

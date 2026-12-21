@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Bad request{% endblock %}
+{% block content %}
+<section class="min-h-[60vh] flex items-center justify-center">
+  <div class="neu-card max-w-md w-full text-center p-10">
+    <p class="text-8xl font-extrabold text-gradient mb-2 tracking-tight animate-float" aria-hidden="true">400</p>
+    <h1 class="mb-3">Bad request</h1>
+    <p class="text-moss mb-8">{% if exception and debug %}{{ exception }}{% else %}We couldn't understand that request. Please check what you entered and try again.{% endif %}</p>
+    <div class="flex justify-center gap-3">
+      {% include "partials/back_button.html" %}
+      <a href="{% url 'core:home' %}" class="neu-btn-primary">Go home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

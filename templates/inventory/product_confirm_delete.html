@@ -1,0 +1,13 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Delete product{% endblock %}
+{% block page_title %}Delete product{% endblock %}
+{% block content %}
+<div class="neu-card max-w-lg">
+  <p class="mb-6">Are you sure you want to delete <strong>{{ object.name }}</strong>? This cannot be undone.</p>
+  <form method="post" class="flex gap-3">
+    {% csrf_token %}
+    <button type="submit" class="neu-btn-danger-solid">Yes, delete</button>
+    <a href="{% url 'inventory:product_detail' object.pk %}" class="neu-btn">Cancel</a>
+  </form>
+</div>
+{% endblock %}

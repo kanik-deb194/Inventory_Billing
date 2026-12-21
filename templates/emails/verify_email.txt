@@ -1,0 +1,13 @@
+{% autoescape off %}
+Hi {{ user_name }},
+
+Thanks for signing up for {{ SITE_NAME }}. Open this link to confirm your email address:
+
+{{ link }}
+
+The link works for {{ hours }} hours. After your email and phone are verified, a manager will approve your account.
+
+Didn't sign up? You can ignore this email.
+
+{{ SITE_NAME }} · {{ SHOP_ADDRESS }}
+{% endautoescape %}

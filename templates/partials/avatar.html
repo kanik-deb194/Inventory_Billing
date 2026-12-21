@@ -1,0 +1,12 @@
+{% comment %}
+  Round profile picture, or the person's initials when there is no photo.
+  Usage: {% include "partials/avatar.html" with person=user size="h-9 w-9 text-sm" %}
+  Works for staff (avatar) and customers (photo).
+{% endcomment %}
+{% if person.avatar %}
+  <img src="{{ person.avatar.url }}" alt="{{ person }}" {% if id %}id="{{ id }}"{% endif %} class="avatar {{ size|default:'h-10 w-10' }}" width="96" height="96" loading="lazy">
+{% elif person.photo %}
+  <img src="{{ person.photo.url }}" alt="{{ person.name }}" {% if id %}id="{{ id }}"{% endif %} class="avatar {{ size|default:'h-10 w-10' }}" width="96" height="96" loading="lazy">
+{% else %}
+  <span {% if id %}id="{{ id }}"{% endif %} class="avatar avatar-initials {{ size|default:'h-10 w-10 text-sm' }}" aria-hidden="true">{{ person.initials }}</span>
+{% endif %}

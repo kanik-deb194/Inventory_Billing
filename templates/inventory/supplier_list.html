@@ -1,0 +1,31 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block page_title %}Suppliers{% endblock %}
+{% block page_actions %}{% include "partials/excel_tools.html" with kind="suppliers" title="suppliers" can_import=True %}<a href="{% url 'inventory:supplier_create' %}" class="neu-btn-primary">Add supplier</a>{% endblock %}
+{% block content %}
+<div class="neu-card">
+  <div class="neu-table-wrap">
+    <table class="neu-table">
+      <thead><tr><th>Supplier</th><th>Contact person</th><th>Phone</th><th>Email</th><th class="text-right">Products</th><th class="text-right">Actions</th></tr></thead>
+      <tbody>
+      {% for supplier in suppliers %}
+        <tr>
+          <td class="font-semibold"><a href="{% url 'inventory:supplier_detail' supplier.pk %}" class="hover:text-moss">{{ supplier.name }}</a></td>
+          <td>{{ supplier.contact_person|default:"—" }}</td>
+          <td>{{ supplier.phone|default:"—" }}</td>
+          <td>{{ supplier.email|default:"—" }}</td>
+          <td class="text-right">{{ supplier.product_count|default:0 }}</td>
+          <td class="text-right whitespace-nowrap">
+            <a href="{% url 'inventory:supplier_detail' supplier.pk %}" class="neu-btn neu-btn-sm">Open</a>
+            <a href="{% url 'inventory:supplier_update' supplier.pk %}" class="neu-btn neu-btn-sm">Edit</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-moss py-8">No suppliers yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

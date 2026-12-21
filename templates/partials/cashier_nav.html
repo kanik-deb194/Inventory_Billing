@@ -1,0 +1,21 @@
+{% with view=request.resolver_match.view_name %}
+<nav class="fixed bottom-0 inset-x-0 z-40 no-print md:static md:max-w-5xl md:mx-auto md:w-full md:px-4 md:mb-4 md:mt-2" aria-label="Cashier navigation" style="padding-bottom: env(safe-area-inset-bottom)">
+  <div class="glass md:bg-cream shadow-neu md:rounded-neu rounded-t-neu px-2 pt-2 pb-2 grid grid-cols-5 items-end gap-1">
+    <a href="{% url 'core:cashier_dashboard' %}" class="bottom-nav-link {% if view == 'core:cashier_dashboard' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home
+    </a>
+    <a href="{% url 'billing:invoice_list' %}" class="bottom-nav-link {% if view == 'billing:invoice_list' or view == 'billing:invoice_detail' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Invoices
+    </a>
+    <a href="{% url 'billing:invoice_create' %}" class="flex flex-col items-center gap-0.5 text-[11px] font-semibold {% if view == 'billing:invoice_create' %}text-moss{% else %}text-forest/80{% endif %}" aria-label="New sale">
+      <span class="bottom-nav-fab"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>New sale
+    </a>
+    <a href="{% url 'inventory:product_list' %}" class="bottom-nav-link {% if view == 'inventory:product_list' or view == 'inventory:product_detail' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Stock
+    </a>
+    <a href="{% url 'billing:customer_list' %}" class="bottom-nav-link {% if view == 'billing:customer_list' or view == 'billing:customer_create' or view == 'billing:customer_update' %}active{% endif %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7"/></svg>Customers
+    </a>
+  </div>
+</nav>
+{% endwith %}

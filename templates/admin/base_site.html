@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% comment %}StockEase branding for the Django admin site (colours follow the logo).{% endcomment %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | StockEase Admin{% endblock %}
+{% block extrahead %}
+  {{ block.super }}
+  <link rel="icon" href="{% static 'images/favicon-stockease.ico' %}?v=5">
+  <style>
+    :root, html[data-theme="light"] {
+      --primary: #5f7230; --secondary: #3f5120; --accent: #c8d88f;
+      --primary-fg: #fafae6; --header-color: #f4f3e2; --header-branding-color: #f4f3e2;
+      --header-bg: #3f5120; --header-link-color: #f4f3e2; --breadcrumbs-bg: #5f7230;
+      --link-fg: #4c5e22; --link-hover-color: #2e3a16; --link-selected-fg: #2e3a16;
+      --button-bg: #5f7230; --button-hover-bg: #3f5120; --default-button-bg: #3f5120; --default-button-hover-bg: #2e3a16;
+      --selected-row: #eef3dc; --body-bg: #fbfbf3;
+    }
+    #site-name a { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; letter-spacing: -.01em; }
+    #site-name img { height: 40px; width: 40px; background: #f4f3e2; border-radius: 12px; padding: 3px; }
+    .portal-link { margin-left: .75rem; padding: .3rem .7rem; border-radius: 999px; background: rgba(255,255,255,.15); }
+    .password-hash-note { color: var(--body-quiet-color); }
+  </style>
+{% endblock %}
+{% block branding %}
+  <div id="site-name"><a href="{% url 'admin:index' %}"><img src="{% static 'images/logo-mark-128.png' %}" alt="">StockEase Admin</a></div>
+  {% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+{% block welcome-msg %}
+  <a class="portal-link" href="{% url 'core:home' %}">&larr; Back to StockEase</a>
+  {{ block.super }}
+{% endblock %}
+{% block nav-global %}{% endblock %}

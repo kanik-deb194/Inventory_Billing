@@ -1,0 +1,37 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Reorder requests{% endblock %}
+{% block page_title %}Reorder requests{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">Created automatically when a product falls to its reorder level. Nobody has to remember to restock.</p>{% endblock %}
+{% block page_actions %}{% include "partials/excel_tools.html" with kind="reorders" title="reorder requests" %}{% endblock %}
+{% block content %}
+<nav class="flex flex-wrap gap-3 mb-6" aria-label="Filter by status">
+  {% for value, label in status_choices %}
+    <a href="?status={{ value }}" class="neu-btn neu-btn-sm {% if current_status == value %}shadow-neu-inset-sm{% endif %}">{{ label }}</a>
+  {% endfor %}
+  <a href="{% url 'reorders:reorder_list' %}" class="neu-btn neu-btn-sm {% if not current_status %}shadow-neu-inset-sm{% endif %}">All</a>
+</nav>
+<div class="neu-card">
+  <div class="neu-table-wrap">
+    <table class="neu-table">
+      <thead><tr><th>Product</th><th>Supplier</th><th class="text-right">Qty</th><th>Status</th><th>Type</th><th>Created</th><th>Supplier notified</th><th></th></tr></thead>
+      <tbody>
+      {% for r in page_obj %}
+        <tr>
+          <td class="font-semibold">{{ r.product.name }}</td>
+          <td>{{ r.supplier.name|default:"—" }}</td>
+          <td class="text-right">{{ r.quantity }}</td>
+          <td><span class="{% if r.status == 'pending' %}badge-low{% elif r.status == 'cancelled' %}badge-muted{% else %}badge-ok{% endif %}">{{ r.get_status_display }}</span></td>
+          <td>{% if r.auto_created %}<span class="badge-ok">Auto</span>{% else %}<span class="badge-muted">Manual</span>{% endif %}</td>
+          <td>{{ r.created_at|date:"d M Y, H:i" }}</td>
+          <td>{{ r.notified_at|date:"d M, H:i"|default:"—" }}</td>
+          <td class="text-right"><a href="{% url 'reorders:reorder_detail' r.pk %}" class="neu-btn neu-btn-sm">Open</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="text-center text-moss py-10">No reorder requests.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

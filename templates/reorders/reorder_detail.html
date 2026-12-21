@@ -1,0 +1,60 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Reorder request{% endblock %}
+{% block page_title %}Reorder: {{ reorder.product.name }}{% endblock %}
+{% block page_actions %}{% url 'reorders:purchase_order_pdf' reorder.pk as po_url %}{% include "partials/pdf_button.html" with href=po_url label="Purchase order PDF" %}{% endblock %}
+{% block content %}
+<div class="grid xl:grid-cols-3 gap-6">
+  <section class="neu-card xl:col-span-2">
+    <div class="flex items-center justify-between mb-6">
+      <h2>Request details</h2>
+      <span class="{% if reorder.status == 'pending' %}badge-low{% elif reorder.status == 'cancelled' %}badge-muted{% else %}badge-ok{% endif %} text-sm">{{ reorder.get_status_display }}</span>
+    </div>
+    <dl class="grid sm:grid-cols-2 gap-4">
+      <div class="neu-inset"><dt class="stat-label">Product</dt><dd class="font-semibold"><a href="{% url 'inventory:product_detail' reorder.product.pk %}" class="underline">{{ reorder.product.name }}</a></dd></div>
+      <div class="neu-inset"><dt class="stat-label">Supplier</dt><dd class="font-semibold">{% if reorder.supplier %}<a href="{% url 'inventory:supplier_detail' reorder.supplier.pk %}" class="underline">{{ reorder.supplier.name }}</a>{% else %}—{% endif %}</dd></div>
+      <div class="neu-inset"><dt class="stat-label">Quantity requested</dt><dd class="font-semibold">{{ reorder.quantity }}</dd></div>
+      <div class="neu-inset"><dt class="stat-label">Stock when created</dt><dd class="font-semibold">{{ reorder.stock_at_request|default:"—" }}</dd></div>
+      <div class="neu-inset"><dt class="stat-label">Created</dt><dd class="font-semibold">{{ reorder.created_at|date:"d M Y, H:i" }} ({% if reorder.auto_created %}automatic{% else %}manual{% endif %})</dd></div>
+      <div class="neu-inset"><dt class="stat-label">Supplier notified</dt><dd class="font-semibold">{{ reorder.notified_at|date:"d M Y, H:i"|default:"Not yet" }}</dd></div>
+    </dl>
+
+    <h3 class="mt-8 mb-3">Notifications sent</h3>
+    <ul class="flex flex-col gap-3">
+      {% for n in notifications %}
+        <li class="neu-inset">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-moss mb-2"><span class="flex items-center gap-2">{% include "reorders/_delivery_badge.html" %} {{ n.get_channel_display|default:n.channel }} to {{ n.recipient|default:reorder.supplier.email }}</span><span>{{ n.sent_at|date:"d M Y, H:i" }}</span></div>
+          {% if n.subject %}<p class="text-sm font-semibold mb-1">{{ n.subject }}</p>{% endif %}
+          {% if n.error %}<p class="text-xs text-danger mb-1">Error: {{ n.error }}</p>{% endif %}
+          <p class="text-sm whitespace-pre-line">{{ n.message }}</p>
+        </li>
+      {% empty %}
+        <li class="text-sm text-moss">No notifications sent yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <aside class="neu-card h-fit">
+    <h2 class="mb-4">Update status</h2>
+    {% if reorder.status == "pending" or reorder.status == "sent" %}
+      <div class="flex flex-col gap-3">
+        {% if reorder.status == "pending" %}
+        <form method="post" action="{% url 'reorders:reorder_update_status' reorder.pk %}">
+          {% csrf_token %}<input type="hidden" name="status" value="sent">
+          <button type="submit" class="neu-btn w-full">Notify supplier again</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'reorders:reorder_update_status' reorder.pk %}" data-confirm="Mark as received? {{ reorder.quantity }} units will be added to stock.">
+          {% csrf_token %}<input type="hidden" name="status" value="received">
+          <button type="submit" class="neu-btn-primary w-full">Mark as received</button>
+        </form>
+        <form method="post" action="{% url 'reorders:reorder_update_status' reorder.pk %}" data-confirm="Cancel this reorder request?">
+          {% csrf_token %}<input type="hidden" name="status" value="cancelled">
+          <button type="submit" class="neu-btn-danger w-full">Cancel request</button>
+        </form>
+      </div>
+    {% else %}
+      <p class="text-sm text-moss">This request is {{ reorder.get_status_display|lower }} and can't be changed.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% autoescape off %}Dear {{ greeting_name }},
+
+{{ SITE_NAME }} would like to place a new order with {{ supplier.name }}.
+
+Purchase order: {{ reference }}
+Item:           {{ product.name }} (SKU {{ product.sku }}{% if category %}, {{ category }}{% endif %})
+Quantity:       {{ quantity }} units
+Unit cost:      {{ CURRENCY }}{{ unit_cost|floatformat:2 }}
+Estimated total:{{ CURRENCY }}{{ estimated_total|floatformat:2 }}
+Deliver by:     {{ deliver_by|date:"D, d M Y" }} to {{ SHOP_ADDRESS }}
+Our stock now:  {{ stock_now }} (reorder level {{ reorder_level }})
+
+Please reply to confirm the price and delivery date, and quote {{ reference }} on your delivery note and bill.
+The purchase order is attached as a PDF.
+
+Thank you,
+{{ SITE_NAME }} purchasing
+{{ SHOP_PHONE }}{% if SHOP_EMAIL %} · {{ SHOP_EMAIL }}{% endif %}
+{% endautoescape %}

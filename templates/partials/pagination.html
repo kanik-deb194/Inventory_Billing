@@ -1,0 +1,19 @@
+{% comment %}
+  Usage: {% include "partials/pagination.html" %}  — needs `page_obj` (Django ListView or Paginator).
+  Keeps current search filters in the link using Django's {% querystring %} tag.
+{% endcomment %}
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+<nav class="flex items-center justify-between gap-3 mt-6" aria-label="Pagination">
+  <p class="text-sm text-moss">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} records</p>
+  <div class="flex gap-2">
+    {% if page_obj.has_previous %}
+      <a class="neu-btn neu-btn-sm" href="{% querystring page=1 %}" aria-label="First page">&laquo;</a>
+      <a class="neu-btn neu-btn-sm" href="{% querystring page=page_obj.previous_page_number %}">Previous</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a class="neu-btn neu-btn-sm" href="{% querystring page=page_obj.next_page_number %}">Next</a>
+      <a class="neu-btn neu-btn-sm" href="{% querystring page=page_obj.paginator.num_pages %}" aria-label="Last page">&raquo;</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}

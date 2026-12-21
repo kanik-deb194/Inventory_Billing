@@ -1,0 +1,63 @@
+{% extends "layouts/auth_base.html" %}
+{% block title %}Log in{% endblock %}
+{% block splash_meta %}<meta name="stockease-splash" content="1">{% endblock %}
+{% block brand_title %}Welcome back to StockEase{% endblock %}
+{% block content %}
+<div class="mb-7">
+  <h1 class="text-2xl">Log in</h1>
+  <p class="text-sm text-moss mt-1">Enter your details to open your dashboard.</p>
+</div>
+<form method="post" action="{% url 'accounts:login' %}" class="neu-form" novalidate data-validate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+    <div class="toast-error !animate-none mb-5" role="alert">
+      <span class="text-danger font-bold" aria-hidden="true">&#10005;</span>
+      <div class="text-sm">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}
+        {% if form.verify_url %}<a href="{{ form.verify_url }}" class="mt-2 inline-flex font-semibold text-forest underline underline-offset-4">Finish verification &rarr;</a>{% endif %}
+      </div>
+    </div>
+  {% endif %}
+  <div class="mb-4">
+    <label for="{{ form.username.id_for_label }}" class="neu-label">Username</label>
+    {{ form.username }}
+    {% for err in form.username.errors %}<p class="field-error" data-server-error>{{ err }}</p>{% endfor %}
+  </div>
+  <div class="mb-4">
+    <div class="flex items-center justify-between">
+      <label for="{{ form.password.id_for_label }}" class="neu-label">Password</label>
+      <a href="{% url 'accounts:password_reset' %}" class="text-xs font-semibold text-moss hover:underline mb-1.5">Forgot password?</a>
+    </div>
+    {{ form.password }}
+    {% for err in form.password.errors %}<p class="field-error" data-server-error>{{ err }}</p>{% endfor %}
+  </div>
+  <div class="flex items-center justify-between gap-3 mb-6">
+    <label class="flex items-center gap-3 cursor-pointer select-none text-sm font-medium">
+      {{ form.remember_me }} {{ form.remember_me.label }}
+    </label>
+    {% if remembered_username %}
+      <button type="submit" form="forget-me-form" class="text-xs font-semibold text-moss hover:underline" title="Forget the saved username on this device">Not {{ remembered_username }}?</button>
+    {% endif %}
+  </div>
+  <input type="hidden" name="next" value="{{ next|default:'' }}">
+  <button type="submit" id="login-submit" class="neu-btn-primary w-full py-3 text-base">
+    Log in
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+  </button>
+</form>
+{% if remembered_username %}<form id="forget-me-form" method="post" action="{% url 'accounts:forget_me' %}" class="hidden">{% csrf_token %}</form>{% endif %}
+<div class="neu-divider my-6"></div>
+<p class="text-sm text-center text-moss">New cashier? <a href="{% url 'accounts:signup' %}" class="font-semibold text-forest underline decoration-moss/40 underline-offset-4 hover:decoration-moss">Create an account</a></p>
+<p class="text-xs text-center text-moss/80 mt-2">New accounts verify their email and phone, then a manager approves them.</p>
+<div class="mt-6 rounded-2xl shadow-neu-inset-sm p-4 flex items-center gap-3">
+  <span class="h-10 w-10 shrink-0 rounded-xl grid place-items-center shadow-neu-sm text-moss" aria-hidden="true">
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
+  </span>
+  <div class="min-w-0 flex-1">
+    <p class="text-sm font-semibold">Site administrator?</p>
+    <p class="text-xs text-moss">The admin has a separate sign-in.</p>
+  </div>
+  <a href="{% url 'admin:login' %}" class="neu-btn neu-btn-sm shrink-0">Admin Page
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Dev inbox{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6 animate-fade-up">
+    <div class="flex items-center gap-3">
+      {% url 'core:home' as home_url %}{% include "partials/back_button.html" with fallback=home_url %}
+      <div>
+        <h1 class="text-2xl">Dev inbox</h1>
+        <p class="text-sm text-moss">Emails and SMS that were <strong>not really sent</strong>, because real sending isn't set up in <code>.env</code> yet.</p>
+      </div>
+    </div>
+    <a href="{% url 'core:dev_inbox' %}" class="neu-btn neu-btn-sm">Refresh</a>
+  </div>
+
+  <div class="neu-card p-4 mb-6 text-sm flex flex-wrap gap-3 items-center">
+    <span class="{% if email_ready %}badge-ok{% else %}badge-low{% endif %}">Email: {% if email_ready %}real SMTP{% else %}not set up{% endif %}</span>
+    <span class="{% if sms_ready %}badge-ok{% else %}badge-low{% endif %}">SMS: {% if sms_ready %}Twilio{% else %}not set up{% endif %}</span>
+    <span class="text-moss">See README → “Real email and SMS” to send for real. This page only exists while DEBUG is on.</span>
+  </div>
+
+  <div class="flex flex-col gap-5">
+  {% for item in inbox %}
+    {% with m=item.msg %}
+    <article class="neu-card p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="badge-muted">{{ m.get_channel_display }}</span>
+          <span class="text-sm font-semibold truncate">To {{ m.to }}</span>
+        </div>
+        <span class="text-xs text-moss">{{ m.created_at|date:"d M Y, H:i:s" }}</span>
+      </div>
+      {% if m.subject %}<h2 class="text-base mb-3">{{ m.subject }}</h2>{% endif %}
+      {% if item.links %}
+        <div class="flex flex-wrap gap-2 mb-3">
+          {% for link in item.links %}<a href="{{ link }}" class="neu-btn-primary neu-btn-sm" target="_blank" rel="noopener">Open link {% if item.links|length > 1 %}{{ forloop.counter }}{% endif %} &#8599;</a>{% endfor %}
+        </div>
+      {% endif %}
+      {% if item.preview %}
+        <iframe class="w-full h-[460px] rounded-2xl shadow-neu-inset bg-white" sandbox="allow-popups allow-popups-to-escape-sandbox" srcdoc="{{ item.preview }}" title="Email preview" loading="lazy"></iframe>
+      {% else %}
+        <p class="text-sm whitespace-pre-line neu-inset">{{ m.body }}</p>
+      {% endif %}
+    </article>
+    {% endwith %}
+  {% empty %}
+    <div class="neu-card text-center text-moss py-12">Nothing here yet. Sign up, reset a password or trigger a reorder to see messages.</div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

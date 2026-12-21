@@ -1,0 +1,67 @@
+{% extends base_template|default:"layouts/manager_base.html" %}
+{% load static %}
+{% block title %}{{ product.name }}{% endblock %}
+{% block page_title %}{{ product.name }}{% endblock %}
+{% block page_actions %}
+  {% if user.role == "manager" %}
+    <a href="{% url 'inventory:stock_adjust' product.pk %}" class="neu-btn">Adjust stock</a>
+    <a href="{% url 'inventory:product_update' product.pk %}" class="neu-btn-primary">Edit</a>
+  {% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid lg:grid-cols-3 gap-6">
+  <section class="neu-card">
+    <div class="neu-inset p-3 mb-4">
+      <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/placeholder-product.svg' %}{% endif %}" alt="{{ product.name }}" class="w-full aspect-square object-cover rounded-xl" width="400" height="400">
+    </div>
+    <p class="text-sm text-moss">SKU <span class="font-semibold text-forest">{{ product.sku }}</span></p>
+    {% if product.description %}<p class="text-sm mt-3">{{ product.description|linebreaksbr }}</p>{% endif %}
+  </section>
+
+  <section class="lg:col-span-2 flex flex-col gap-6">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="stat-tile p-4"><span class="stat-label">In stock</span><span class="text-2xl font-extrabold {% if product.quantity <= product.reorder_level %}text-warning{% endif %}">{{ product.quantity }}</span></div>
+      <div class="stat-tile p-4"><span class="stat-label">Price</span><span class="text-2xl font-extrabold">{{ CURRENCY|default:"৳" }}{{ product.price|floatformat:2 }}</span></div>
+      <div class="stat-tile p-4"><span class="stat-label">Reorder at</span><span class="text-2xl font-extrabold">{{ product.reorder_level }}</span></div>
+      <div class="stat-tile p-4"><span class="stat-label">Reorder qty</span><span class="text-2xl font-extrabold">{{ product.reorder_quantity }}</span></div>
+    </div>
+
+    <div class="neu-card">
+      <h2 class="mb-4">Details</h2>
+      <dl class="grid sm:grid-cols-2 gap-4">
+        <div class="neu-inset"><dt class="stat-label">Category</dt><dd class="font-semibold">{{ product.category.name|default:"—" }}</dd></div>
+        <div class="neu-inset"><dt class="stat-label">Supplier</dt><dd class="font-semibold">{% if product.supplier and user.role == "manager" %}<a class="underline" href="{% url 'inventory:supplier_detail' product.supplier.pk %}">{{ product.supplier.name }}</a>{% else %}{{ product.supplier.name|default:"—" }}{% endif %}</dd></div>
+        {% if user.role == "manager" %}<div class="neu-inset"><dt class="stat-label">Cost price</dt><dd class="font-semibold">{{ CURRENCY|default:"৳" }}{{ product.cost_price|floatformat:2 }}</dd></div>{% endif %}
+        <div class="neu-inset"><dt class="stat-label">Last updated</dt><dd class="font-semibold">{{ product.updated_at|date:"d M Y, H:i"|default:"—" }}</dd></div>
+      </dl>
+    </div>
+
+    {% if user.role == "manager" %}
+    <div class="neu-card">
+      <div class="flex items-center justify-between mb-4"><h2>Reorder requests</h2></div>
+      <div class="neu-table-wrap">
+        <table class="neu-table">
+          <thead><tr><th>Date</th><th>Quantity</th><th>Status</th><th>Type</th><th></th></tr></thead>
+          <tbody>
+          {% for r in reorder_requests %}
+            <tr>
+              <td>{{ r.created_at|date:"d M Y" }}</td><td>{{ r.quantity }}</td>
+              <td><span class="{% if r.status == 'pending' %}badge-low{% elif r.status == 'cancelled' %}badge-muted{% else %}badge-ok{% endif %}">{{ r.get_status_display }}</span></td>
+              <td>{% if r.auto_created %}Automatic{% else %}Manual{% endif %}</td>
+              <td class="text-right"><a href="{% url 'reorders:reorder_detail' r.pk %}" class="neu-btn neu-btn-sm">Open</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" class="text-center text-moss py-6">No reorder requests for this product.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <form method="post" action="{% url 'inventory:product_delete' product.pk %}" class="mt-6 flex justify-end" data-confirm="Delete {{ product.name }}? Past invoices keep their records.">
+        {% csrf_token %}
+        <button type="submit" class="neu-btn-danger neu-btn-sm">Delete product</button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

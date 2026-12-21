@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+{% block layout %}
+<main id="main" class="flex-1 w-full max-w-6xl mx-auto px-4 py-8 lg:py-12">
+  <div class="grid lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+    <!-- Brand side (big logo with 3D float) -->
+    <section class="hidden lg:flex flex-col items-center text-center perspective">
+      <div class="relative" data-tilt data-tilt-max="10">
+        <div class="logo-plate p-8 animate-float">
+          <img src="{% static 'images/logo-full.png' %}" alt="StockEase" width="420" height="221" class="w-[420px] h-auto tilt-pop">
+        </div>
+        <span class="floating-box h-12 w-12 -top-6 -left-8 opacity-80" style="animation-delay:-2s"></span>
+        <span class="floating-box h-8 w-8 bottom-2 -right-6 opacity-70" style="animation-delay:-4s"></span>
+        <span class="floating-box h-6 w-6 top-10 -right-10 opacity-60"></span>
+      </div>
+      <h2 class="mt-10 text-2xl">{% block brand_title %}Run your shop with ease{% endblock %}</h2>
+      <p class="mt-2 max-w-md text-moss">{% block brand_text %}Fast billing, live stock, clear reports and automatic reordering, all in one place.{% endblock %}</p>
+      <div class="mt-6 flex flex-wrap justify-center gap-3 text-sm">
+        <span class="badge-ok px-3 py-1">Secure login</span>
+        <span class="badge-ok px-3 py-1">Auto-reorder</span>
+        <span class="badge-ok px-3 py-1">Works on any device</span>
+      </div>
+    </section>
+
+    <!-- Form side -->
+    <section class="w-full max-w-md mx-auto">
+      <div class="lg:hidden flex justify-center mb-6 animate-fade-up">
+        <div class="logo-plate p-3"><img src="{% static 'images/logo-full.png' %}" alt="StockEase" width="220" height="116" class="w-[220px] h-auto"></div>
+      </div>
+      <div class="neu-card p-6 sm:p-8 animate-fade-up">
+        {% block content %}{% endblock %}
+      </div>
+    </section>
+  </div>
+</main>
+{% endblock %}

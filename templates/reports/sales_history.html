@@ -1,0 +1,51 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Sales history{% endblock %}
+{% block page_title %}Sales history{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">Revenue and invoices for the selected period.</p>{% endblock %}
+{% block page_actions %}{% include "partials/excel_tools.html" with kind="sales" title="sales" %}{% url 'reports:sales_history_pdf' as pdf_url %}<a href="{{ pdf_url }}?date_from={{ date_from }}&amp;date_to={{ date_to }}" class="neu-btn-primary" download data-download><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg>Download PDF</a>{% endblock %}
+{% block content %}
+<form method="get" class="neu-card p-4 mb-6 flex flex-wrap gap-3 items-end neu-form">
+  <div><label for="date_from" class="neu-label">From</label><input type="date" id="date_from" name="date_from" value="{{ date_from|default:'' }}"></div>
+  <div><label for="date_to" class="neu-label">To</label><input type="date" id="date_to" name="date_to" value="{{ date_to|default:'' }}"></div>
+  <button type="submit" class="neu-btn-primary">Apply</button>
+  <a href="{% url 'reports:sales_history' %}" class="neu-btn">Reset</a>
+</form>
+
+<section class="grid grid-cols-3 gap-6 mb-6">
+  <div class="stat-tile"><span class="stat-label">Revenue</span><span class="stat-value">{{ CURRENCY|default:"৳" }}{{ totals.revenue|default:0|floatformat:2 }}</span></div>
+  <div class="stat-tile"><span class="stat-label">Invoices</span><span class="stat-value">{{ totals.count|default:0 }}</span></div>
+  <div class="stat-tile"><span class="stat-label">Average sale</span><span class="stat-value">{{ CURRENCY|default:"৳" }}{{ totals.average|default:0|floatformat:2 }}</span></div>
+</section>
+
+<section class="neu-card mb-6">
+  <h2 class="mb-4">Daily revenue</h2>
+  <div data-chart="area" data-chart-source="chart-data" data-currency="{{ CURRENCY|default:'৳' }}" class="neu-inset p-3 sm:p-4 min-h-[16rem]">
+    <p class="text-sm text-moss text-center py-16" data-chart-empty>No sales in this period.</p>
+  </div>
+  {{ chart_data|json_script:"chart-data" }}
+</section>
+
+<section class="neu-card">
+  <h2 class="mb-4">Invoices</h2>
+  <div class="neu-table-wrap">
+    <table class="neu-table">
+      <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Cashier</th><th class="text-right">Total</th></tr></thead>
+      <tbody>
+      {% for invoice in page_obj %}
+        <tr>
+          <td><a href="{% url 'billing:invoice_detail' invoice.pk %}" class="font-semibold hover:text-moss">{{ invoice.number }}</a></td>
+          <td>{{ invoice.created_at|date:"d M Y, H:i" }}</td>
+          <td>{{ invoice.customer.name|default:"Walk-in customer" }}</td>
+          <td>{{ invoice.cashier.get_username }}</td>
+          <td class="text-right tabular-nums font-semibold">{{ CURRENCY|default:"৳" }}{{ invoice.total|floatformat:2 }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-center text-moss py-8">No invoices in this period.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</section>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/reports-charts.js' %}" defer></script>{% endblock %}

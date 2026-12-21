@@ -1,0 +1,23 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Adjust stock{% endblock %}
+{% block page_title %}Adjust stock: {{ product.name }}{% endblock %}
+{% block page_actions %}<a href="{% url 'inventory:product_detail' product.pk %}" class="neu-btn">Back to product</a>{% endblock %}
+{% block content %}
+<div class="grid xl:grid-cols-3 gap-6">
+  <div class="neu-card xl:col-span-2">
+    <form method="post" class="neu-form" novalidate data-validate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" with form=form %}
+      <div class="flex gap-3 mt-2">
+        <button type="submit" class="neu-btn-primary">Save adjustment</button>
+        <a href="{% url 'inventory:product_detail' product.pk %}" class="neu-btn">Cancel</a>
+      </div>
+    </form>
+  </div>
+  <aside class="flex flex-col gap-4">
+    <div class="stat-tile"><span class="stat-label">Current stock</span><span class="stat-value">{{ product.quantity }}</span></div>
+    <div class="stat-tile"><span class="stat-label">Reorder level</span><span class="stat-value">{{ product.reorder_level }}</span></div>
+    <p class="text-sm text-moss px-2">Use a positive number to add stock (for example, a delivery arrived) and a negative number to remove it (damaged or lost items).</p>
+  </aside>
+</div>
+{% endblock %}

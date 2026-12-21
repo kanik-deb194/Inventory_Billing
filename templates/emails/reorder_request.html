@@ -1,0 +1,41 @@
+{% extends "emails/base.html" %}
+{% block title %}Purchase order {{ reference }}{% endblock %}
+{% block preheader %}{{ SITE_NAME }} would like to order {{ quantity }} × {{ product.name }}. Ref {{ reference }}.{% endblock %}
+{% block content %}
+<p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:2px;color:#7D8A62;text-transform:uppercase;">Purchase order · {{ reference }}</p>
+<h1 style="margin:0 0 14px;font-size:22px;color:#2E3820;">Dear {{ greeting_name }},</h1>
+<p style="margin:0 0 18px;font-size:15px;line-height:23px;">{{ SITE_NAME }} would like to place a new order with <strong>{{ supplier.name }}</strong>. Our stock of <strong>{{ product.name }}</strong> is running low, so please arrange the delivery below.</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;border-spacing:0;border-radius:14px;overflow:hidden;font-size:14px;">
+  <tr style="background:#455230;color:#F7F6E9;">
+    <td style="padding:10px 12px;font-weight:700;">Item</td><td style="padding:10px 12px;font-weight:700;text-align:right;">Qty</td><td style="padding:10px 12px;font-weight:700;text-align:right;">Unit cost</td><td style="padding:10px 12px;font-weight:700;text-align:right;">Est. total</td>
+  </tr>
+  <tr style="background:#FFFFFF;">
+    <td style="padding:12px;">{{ product.name }}<br><span style="font-size:12px;color:#6B7653;">SKU {{ product.sku }}{% if category %} · {{ category }}{% endif %}</span></td>
+    <td style="padding:12px;text-align:right;font-weight:700;">{{ quantity }}</td>
+    <td style="padding:12px;text-align:right;">{{ CURRENCY }}{{ unit_cost|floatformat:2 }}</td>
+    <td style="padding:12px;text-align:right;font-weight:700;">{{ CURRENCY }}{{ estimated_total|floatformat:2 }}</td>
+  </tr>
+</table>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;font-size:14px;line-height:22px;">
+  <tr>
+    <td valign="top" style="padding:12px;background:#EFEEDC;border-radius:14px;width:50%;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:#7D8A62;text-transform:uppercase;">Please deliver by</div>
+      <div style="font-size:17px;font-weight:800;color:#455230;">{{ deliver_by|date:"l, d M Y" }}</div>
+      <div style="font-size:12px;color:#6B7653;">to {{ SITE_NAME }}, {{ SHOP_ADDRESS }}</div>
+    </td>
+    <td style="width:10px;"></td>
+    <td valign="top" style="padding:12px;background:#EFEEDC;border-radius:14px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:#7D8A62;text-transform:uppercase;">Our stock now</div>
+      <div style="font-size:17px;font-weight:800;color:#B4483C;">{{ stock_now }} left</div>
+      <div style="font-size:12px;color:#6B7653;">reorder level {{ reorder_level }}</div>
+    </td>
+  </tr>
+</table>
+
+<p style="margin:20px 0 6px;font-size:14px;line-height:22px;">Please <strong>reply to this email</strong> to confirm the price and delivery date, and quote <strong>{{ reference }}</strong> on your delivery note and bill. The purchase order is attached as a PDF.</p>
+{% if supplier.address %}<p style="margin:14px 0 0;font-size:12px;line-height:18px;color:#6B7653;">Your address on file: {{ supplier.address|linebreaksbr }}</p>{% endif %}
+<p style="margin:20px 0 0;font-size:14px;line-height:22px;">Thank you,<br><strong>{{ SITE_NAME }} purchasing</strong><br><span style="color:#6B7653;font-size:13px;">{{ SHOP_PHONE }}{% if SHOP_EMAIL %} · {{ SHOP_EMAIL }}{% endif %}</span></p>
+{% endblock %}
+{% block footer %}This purchase order was created {% if reorder.auto_created %}automatically when stock reached its reorder level{% else %}by a {{ SITE_NAME }} manager{% endif %}.<br>{{ SITE_NAME }} · {{ SHOP_ADDRESS }}{% endblock %}

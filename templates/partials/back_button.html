@@ -1,0 +1,8 @@
+{% comment %}
+  Back button. Goes to the previous page in this site, or to `fallback` if there is none.
+  Usage: {% include "partials/back_button.html" with fallback=some_url %}
+{% endcomment %}
+<a href="{{ fallback|default:'/' }}" class="back-btn" data-back-link aria-label="Go back">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+  <span>Back</span>
+</a>

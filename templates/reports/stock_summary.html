@@ -1,0 +1,39 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Stock summary{% endblock %}
+{% block page_title %}Stock summary{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">What's on the shelf right now and what it's worth.</p>{% endblock %}
+{% block page_actions %}{% include "partials/excel_tools.html" with kind="products" title="products" %}{% url 'reports:stock_summary_pdf' as pdf_url %}{% include "partials/pdf_button.html" with href=pdf_url label="Download PDF" css="neu-btn-primary" %}{% endblock %}
+{% block content %}
+<section class="grid grid-cols-4 gap-6 mb-6">
+  <div class="stat-tile"><span class="stat-label">Products</span><span class="stat-value">{{ summary.total_products|default:0 }}</span></div>
+  <div class="stat-tile"><span class="stat-label">Units in stock</span><span class="stat-value">{{ summary.total_units|default:0 }}</span></div>
+  <div class="stat-tile"><span class="stat-label">Stock value</span><span class="stat-value">{{ CURRENCY|default:"৳" }}{{ summary.stock_value|default:0|floatformat:2 }}</span></div>
+  <a href="{% url 'inventory:low_stock' %}" class="stat-tile hover:shadow-neu-lg transition-shadow"><span class="stat-label">Low / out of stock</span><span class="stat-value text-warning">{{ summary.low_stock_count|default:0 }} / {{ summary.out_of_stock_count|default:0 }}</span></a>
+</section>
+
+<div class="grid xl:grid-cols-2 gap-6">
+  <section class="neu-card">
+    <h2 class="mb-4">Stock value by category</h2>
+    <div data-chart="bar" data-chart-source="chart-data" data-currency="{{ CURRENCY|default:'৳' }}" class="flex flex-col gap-4">
+      <p class="text-sm text-moss text-center py-10" data-chart-empty>No stock yet.</p>
+    </div>
+    {{ chart_data|json_script:"chart-data" }}
+  </section>
+  <section class="neu-card">
+    <h2 class="mb-4">By category</h2>
+    <div class="neu-table-wrap">
+      <table class="neu-table">
+        <thead><tr><th>Category</th><th class="text-right">Products</th><th class="text-right">Units</th><th class="text-right">Value</th></tr></thead>
+        <tbody>
+        {% for row in by_category %}
+          <tr><td class="font-semibold">{{ row.name|default:"Uncategorised" }}</td><td class="text-right">{{ row.products }}</td><td class="text-right">{{ row.units }}</td><td class="text-right tabular-nums">{{ CURRENCY|default:"৳" }}{{ row.value|floatformat:2 }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="text-center text-moss py-8">No data yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/reports-charts.js' %}" defer></script>{% endblock %}

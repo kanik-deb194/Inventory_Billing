@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Inventory & Billing made easy{% endblock %}
+{% block splash_meta %}<meta name="stockease-splash" content="1">{% endblock %}
+{% block content %}
+<!-- Hero -->
+<section class="relative grid lg:grid-cols-2 gap-10 lg:gap-16 items-center py-6 lg:py-16">
+  <div class="animate-fade-up">
+    <span class="badge-ok px-3 py-1 mb-5"><span class="h-2 w-2 rounded-full bg-moss animate-pulse"></span> Simple shop system</span>
+    <h1 class="hero-title text-4xl sm:text-5xl lg:text-6xl mb-5">
+      Track stock.<br>Make invoices.<br><span class="text-gradient">Never forget to restock.</span>
+    </h1>
+    <p class="text-lg text-moss mb-8 max-w-xl">StockEase keeps your products, suppliers and sales in one place. When stock runs low, it creates a reorder request and notifies the supplier for you.</p>
+    <div class="flex flex-wrap gap-4">
+      <a href="{% url 'accounts:login' %}" class="neu-btn-primary px-7 py-3.5 text-base">
+        Log in
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <a href="{% url 'accounts:signup' %}" class="neu-btn px-7 py-3.5 text-base">Join as a cashier</a>
+    </div>
+    <div class="mt-10 grid grid-cols-3 gap-4 max-w-md">
+      <div class="neu-inset text-center py-3"><p class="text-2xl font-extrabold font-display" data-count="2">0</p><p class="text-[11px] font-semibold uppercase tracking-wider text-moss">Staff roles</p></div>
+      <div class="neu-inset text-center py-3"><p class="text-2xl font-extrabold font-display" data-count="3">0</p><p class="text-[11px] font-semibold uppercase tracking-wider text-moss">Live reports</p></div>
+      <div class="neu-inset text-center py-3"><p class="text-2xl font-extrabold font-display" data-count="100" data-suffix="%">0</p><p class="text-[11px] font-semibold uppercase tracking-wider text-moss">Auto reorder</p></div>
+    </div>
+  </div>
+
+  <div class="relative perspective flex justify-center animate-fade-up" style="animation-delay:.15s">
+    <div class="relative" data-tilt data-tilt-max="14">
+      <div class="logo-plate p-6 sm:p-10 animate-float">
+        <img src="{% static 'images/logo-full.png' %}" alt="StockEase logo" width="460" height="243" class="w-[280px] sm:w-[440px] h-auto tilt-pop">
+      </div>
+      <span class="floating-box h-14 w-14 -top-6 -left-6"></span>
+      <span class="floating-box h-9 w-9 -bottom-4 left-10" style="animation-delay:-3s"></span>
+      <span class="floating-box h-10 w-10 top-8 -right-6" style="animation-delay:-5s"></span>
+      <div class="absolute -bottom-6 -right-4 sm:-right-10 neu-card-sm glass py-3 px-4 flex items-center gap-3 animate-float" style="animation-delay:-2s">
+        <span class="h-9 w-9 rounded-full grid place-items-center shadow-glow" style="background-image:linear-gradient(135deg,rgb(var(--btn-from)),rgb(var(--btn-to)));color:rgb(var(--c-ink))">&#10003;</span>
+        <div class="text-left"><p class="text-xs text-moss">Auto-reorder</p><p class="text-sm font-bold">Supplier notified</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="py-10">
+  <div class="text-center mb-10" data-reveal>
+    <h2 class="text-3xl">Everything a shop needs</h2>
+    <p class="text-moss mt-2">Built for cashiers on phones and managers on laptops.</p>
+  </div>
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 perspective">
+    <article class="neu-card card-hover" data-tilt data-reveal>
+      <div class="stat-icon static mb-4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg></div>
+      <h3 class="mb-2">Stock &amp; suppliers</h3><p class="text-sm text-moss">Know what's on the shelf and who supplies it, with a full history of every change.</p>
+    </article>
+    <article class="neu-card card-hover" data-tilt data-reveal>
+      <div class="stat-icon static mb-4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></div>
+      <h3 class="mb-2">Fast billing</h3><p class="text-sm text-moss">Search, tap, done. Totals add up and stock goes down automatically.</p>
+    </article>
+    <article class="neu-card card-hover" data-tilt data-reveal>
+      <div class="stat-icon static mb-4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></div>
+      <h3 class="mb-2">Clear reports</h3><p class="text-sm text-moss">Sales history, stock value and best-selling items with live charts.</p>
+    </article>
+    <article class="neu-card card-hover" data-tilt data-reveal>
+      <div class="stat-icon static mb-4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 00-14.9-4M4 4v4h4M4 13a8 8 0 0014.9 4M20 20v-4h-4"/></svg></div>
+      <h3 class="mb-2">Auto-reorder</h3><p class="text-sm text-moss">Low stock creates a reorder request and notifies the supplier. Nobody has to remember.</p>
+    </article>
+  </div>
+</section>
+
+<!-- How auto-reorder works -->
+<section class="py-10">
+  <div class="neu-card p-6 sm:p-10" data-reveal>
+    <div class="grid lg:grid-cols-[1fr_1.4fr] gap-8 items-center">
+      <div>
+        <span class="badge-ok px-3 py-1 mb-3">Wow factor</span>
+        <h2 class="text-3xl mb-3">How auto-reorder works</h2>
+        <p class="text-moss">Every sale is checked against the product's reorder level. The moment stock gets low, StockEase does the rest.</p>
+      </div>
+      <ol class="grid sm:grid-cols-3 gap-4">
+        <li class="neu-inset flex sm:flex-col gap-3" data-reveal><span class="step-num">1</span><div><p class="font-bold">A sale lowers stock</p><p class="text-sm text-moss">The invoice reduces stock in one safe step.</p></div></li>
+        <li class="neu-inset flex sm:flex-col gap-3" data-reveal><span class="step-num">2</span><div><p class="font-bold">A request is created</p><p class="text-sm text-moss">Only one open request per product, never duplicates.</p></div></li>
+        <li class="neu-inset flex sm:flex-col gap-3" data-reveal><span class="step-num">3</span><div><p class="font-bold">Supplier is notified</p><p class="text-sm text-moss">By email or SMS, and logged for managers.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- Call to action -->
+<section class="py-10">
+  <div class="relative overflow-hidden rounded-neu p-8 sm:p-12 text-center shadow-neu-lg" style="background-image:linear-gradient(135deg,rgb(var(--btn-from)),rgb(var(--btn-to)));color:rgb(var(--c-ink))" data-reveal>
+    <span class="floating-box h-24 w-24 -top-8 -left-8 opacity-30"></span>
+    <span class="floating-box h-16 w-16 -bottom-6 right-10 opacity-30" style="animation-delay:-3s"></span>
+    <h2 class="text-3xl sm:text-4xl mb-3 relative">Ready to make shop work easy?</h2>
+    <p class="mb-7 opacity-90 relative">Log in with your staff account, or ask for one in a minute.</p>
+    <div class="relative flex flex-wrap justify-center gap-3">
+      <a href="{% url 'accounts:login' %}" class="neu-btn px-7 py-3 !text-forest">Log in</a>
+      <a href="{% url 'accounts:signup' %}" class="neu-btn px-7 py-3 !text-forest">Sign up</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

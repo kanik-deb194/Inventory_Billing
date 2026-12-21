@@ -1,0 +1,43 @@
+{% comment %}
+  "Export Excel" + "Import Excel" buttons for a list page.
+  Usage: {% include "partials/excel_tools.html" with kind="products" title="products" can_import=True %}
+  The export keeps the page's current search / filters.
+{% endcomment %}
+<a href="{% url 'core:export_data' kind %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" class="neu-btn" download data-download title="Download this list as an Excel file">
+  <svg class="h-4 w-4 text-moss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 12l4 5M13 12l-4 5"/></svg>
+  Export Excel
+</a>
+{% if can_import %}
+<button type="button" class="neu-btn" data-open-dialog="import-{{ kind }}" title="Add or update {{ title }} from an Excel file">
+  <svg class="h-4 w-4 text-moss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4M12 3v12M7 8l5-5 5 5"/></svg>
+  Import Excel
+</button>
+<dialog id="import-{{ kind }}" class="import-dialog" aria-labelledby="import-{{ kind }}-title">
+  <form method="post" action="{% url 'core:import_data' kind %}" enctype="multipart/form-data" class="neu-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <div class="flex items-start justify-between gap-3 mb-4">
+      <div>
+        <h2 id="import-{{ kind }}-title" class="text-lg">Import {{ title }} from Excel</h2>
+        <p class="text-sm text-moss mt-1">Add new {{ title }} or update existing ones in one go.</p>
+      </div>
+      <button type="button" class="neu-icon-btn h-9 w-9 p-0 shrink-0" data-close-dialog aria-label="Close">&times;</button>
+    </div>
+    <ol class="text-sm flex flex-col gap-2 mb-5 list-decimal pl-5">
+      <li><a href="{% url 'core:import_template' kind %}" class="font-semibold text-forest underline underline-offset-4" download>Download the template</a> (or use a file from <em>Export Excel</em>).</li>
+      <li>Fill in one row per item and save it as <strong>.xlsx</strong>.</li>
+      <li>Upload it here. If a row has a problem, nothing is changed and you'll see which row to fix.</li>
+    </ol>
+    <label for="import-{{ kind }}-file" class="import-drop">
+      <svg class="h-8 w-8 text-moss" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+      <span class="text-sm font-semibold" data-file-name>Choose an .xlsx file</span>
+      <span class="text-xs text-moss">Max 2 MB · up to 2000 rows</span>
+      <input id="import-{{ kind }}-file" type="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required class="sr-only">
+    </label>
+    <div class="flex justify-end gap-3 mt-5">
+      <button type="button" class="neu-btn" data-close-dialog>Cancel</button>
+      <button type="submit" class="neu-btn-primary">Import</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}

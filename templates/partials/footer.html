@@ -1,0 +1,16 @@
+{% load static %}
+<footer class="mt-auto no-print">
+  <div class="max-w-[1440px] mx-auto px-4 lg:px-6 pt-6 pb-28 md:pb-6">
+    <div class="neu-card px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-sm">
+      <div class="flex items-center gap-3">
+        <span class="brand-mark p-0.5 rounded-xl"><img src="{% static 'images/logo-mark-128.png' %}" alt="" width="36" height="36" class="h-9 w-9" loading="lazy"></span>
+        <div>
+          <p class="wordmark text-lg"><span class="w1">Stock</span><span class="w2">Ease</span></p>
+          <p class="text-xs text-moss">Track stock. Make invoices. Never forget to restock.</p>
+        </div>
+      </div>
+      <p class="text-moss text-center">&copy; {% now "Y" %} {{ SITE_NAME|default:"StockEase" }} · Made by UIU Team Alpha Trinity</p>
+      <p class="hidden lg:block text-xs text-moss">Shortcuts: <kbd>/</kbd> search · <kbd>N</kbd> new invoice · <kbd>T</kbd> theme</p>
+    </div>
+  </div>
+</footer>

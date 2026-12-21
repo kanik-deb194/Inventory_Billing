@@ -1,0 +1,49 @@
+{% extends base_template|default:"layouts/manager_base.html" %}
+{% block title %}Invoice {{ invoice.number }}{% endblock %}
+{% block page_title %}Invoice {{ invoice.number }}{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'billing:invoice_list' %}" class="neu-btn neu-btn-sm">Back</a>
+  {% url 'billing:invoice_pdf' invoice.pk as pdf_url %}{% include "partials/pdf_button.html" with href=pdf_url label="Download PDF" css="neu-btn-primary neu-btn-sm" %}
+{% endblock %}
+{% block content %}
+<div class="grid lg:grid-cols-3 gap-6">
+  <section class="neu-card p-4 md:p-6 lg:col-span-2">
+    <h2 class="text-lg mb-4">Items</h2>
+    <div class="neu-table-wrap">
+      <table class="neu-table">
+        <thead><tr><th>Product</th><th class="text-right">Price</th><th class="text-right">Qty</th><th class="text-right">Total</th></tr></thead>
+        <tbody>
+        {% for item in invoice.items.all %}
+          <tr>
+            <td class="font-semibold">{{ item.product_name|default:item.product.name }}</td>
+            <td class="text-right tabular-nums">{{ CURRENCY|default:"৳" }}{{ item.unit_price|floatformat:2 }}</td>
+            <td class="text-right tabular-nums">{{ item.quantity }}</td>
+            <td class="text-right tabular-nums font-semibold">{{ CURRENCY|default:"৳" }}{{ item.line_total|floatformat:2 }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <aside class="flex flex-col gap-6">
+    <div class="neu-card p-4 md:p-6">
+      <h2 class="text-lg mb-4">Summary</h2>
+      <dl class="flex flex-col gap-2 text-sm">
+        <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}{{ invoice.subtotal|floatformat:2 }}</dd></div>
+        <div class="flex justify-between"><dt>Discount</dt><dd class="tabular-nums">−{{ CURRENCY|default:"৳" }}{{ invoice.discount|floatformat:2 }}</dd></div>
+        <div class="neu-divider my-2"></div>
+        <div class="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}{{ invoice.total|floatformat:2 }}</dd></div>
+      </dl>
+    </div>
+    <div class="neu-card p-4 md:p-6">
+      <h2 class="text-lg mb-4">Details</h2>
+      <dl class="flex flex-col gap-3 text-sm">
+        <div><dt class="stat-label">Customer</dt><dd class="font-semibold flex items-center gap-3 mt-1">{% if invoice.customer %}{% include "partials/avatar.html" with person=invoice.customer size="h-10 w-10 text-sm" %}{% endif %}<span>{{ invoice.customer.name|default:"Walk-in customer" }}{% if invoice.customer.phone %} · {{ invoice.customer.phone }}{% endif %}</span></dd></div>
+        <div><dt class="stat-label">Cashier</dt><dd class="font-semibold">{{ invoice.cashier.get_full_name|default:invoice.cashier.get_username }}</dd></div>
+        <div><dt class="stat-label">Date</dt><dd class="font-semibold">{{ invoice.created_at|date:"d M Y, H:i" }}</dd></div>
+        {% if invoice.notes %}<div><dt class="stat-label">Notes</dt><dd>{{ invoice.notes|linebreaksbr }}</dd></div>{% endif %}
+      </dl>
+    </div>
+  </aside>
+</div>
+{% endblock %}

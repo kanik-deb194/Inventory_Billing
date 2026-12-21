@@ -1,0 +1,15 @@
+{% if messages %}
+<div class="fixed top-24 right-4 left-4 sm:left-auto sm:w-96 z-[70] flex flex-col gap-3" id="toast-stack" aria-live="polite">
+  {% for message in messages %}
+    <div class="{% if message.tags == 'success' %}toast-success{% elif message.tags == 'error' %}toast-error{% elif message.tags == 'warning' %}toast-warning{% else %}toast-info{% endif %}"
+         role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" data-toast>
+      <span class="mt-0.5 h-7 w-7 shrink-0 rounded-full grid place-items-center font-bold shadow-neu-inset-sm {% if message.tags == 'success' %}text-moss{% elif message.tags == 'error' %}text-danger{% elif message.tags == 'warning' %}text-warning{% else %}text-forest/70{% endif %}" aria-hidden="true">
+        {% if message.tags == 'success' %}&#10003;{% elif message.tags == 'error' %}&#10005;{% elif message.tags == 'warning' %}!{% else %}i{% endif %}
+      </span>
+      <p class="flex-1 text-sm font-medium pt-1">{{ message }}</p>
+      <button type="button" class="text-forest/60 hover:text-forest text-xl leading-none" data-toast-close aria-label="Dismiss message">&times;</button>
+      <span class="toast-progress"></span>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,28 @@
+{% extends "layouts/manager_base.html" %}
+{% block title %}Supplier notices{% endblock %}
+{% block page_title %}Supplier notifications{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">Every email and SMS sent to suppliers by the auto-reorder system, with its delivery status.</p>{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-4">
+{% for n in page_obj %}
+  <article class="neu-card p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+        <span class="badge-muted">{{ n.get_channel_display|default:n.channel }}</span>
+        {% include "reorders/_delivery_badge.html" %}
+        <span class="font-semibold">{{ n.supplier.name }}</span>
+        <span class="text-sm text-moss break-all">{{ n.recipient }}</span>
+      </div>
+      <span class="text-xs text-moss">{{ n.sent_at|date:"d M Y, H:i" }}</span>
+    </div>
+    {% if n.subject %}<p class="text-sm font-semibold mb-2">{{ n.subject }}</p>{% endif %}
+    {% if n.error %}<p class="text-xs text-danger mb-2">Error: {{ n.error }}</p>{% endif %}
+    <p class="text-sm whitespace-pre-line neu-inset">{{ n.message }}</p>
+    <a href="{% url 'reorders:reorder_detail' n.reorder.pk %}" class="inline-block mt-3 text-sm font-semibold underline">Open reorder request</a>
+  </article>
+{% empty %}
+  <div class="neu-card text-center text-moss py-12">No supplier notifications yet.</div>
+{% endfor %}
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

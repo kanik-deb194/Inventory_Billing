@@ -1,0 +1,70 @@
+{% load static %}
+<header class="site-header no-print" id="site-header">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+      {% if user.is_authenticated and user.role == "manager" %}
+        <button type="button" class="neu-icon-btn h-11 w-11 p-0 lg:hidden" data-drawer-toggle aria-controls="manager-drawer" aria-expanded="false" aria-label="Open menu">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+      {% endif %}
+      <a href="{% url 'core:home' %}" class="brand flex items-center gap-3 min-w-0" aria-label="{{ SITE_NAME }} home">
+        <span class="brand-mark"><img src="{% static 'images/logo-mark-128.png' %}" alt="" width="64" height="64" class="h-12 w-12 sm:h-16 sm:w-16"></span>
+        <span class="min-w-0">
+          <span class="wordmark block text-2xl sm:text-3xl"><span class="w1">Stock</span><span class="w2">Ease</span></span>
+          <span class="hidden sm:block text-[11px] font-semibold uppercase tracking-[.25em] text-moss mt-1">Inventory &amp; Billing</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      {% if user.is_authenticated %}
+        <span class="header-chip"><span class="h-2 w-2 rounded-full bg-moss animate-pulse"></span>{% now "D, j M" %}</span>
+      {% endif %}
+
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch between light and dark mode" title="Light / dark mode">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2 12h2.2M19.8 12H22M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4 14.6A8.5 8.5 0 019.4 3.6a.6.6 0 00-.8-.7A9.7 9.7 0 1021.1 15.4a.6.6 0 00-.7-.8z"/></svg>
+      </button>
+
+      {% if user.is_authenticated %}
+        <div class="relative" data-dropdown>
+          <button type="button" class="neu-btn px-2 sm:px-3 py-1.5" data-dropdown-toggle aria-expanded="false" aria-haspopup="true" aria-label="Account menu">
+            {% include "partials/avatar.html" with person=user size="h-9 w-9 text-sm" %}
+            <span class="hidden md:flex flex-col items-start leading-tight">
+              <span class="max-w-[9rem] truncate text-sm">{{ user.get_full_name|default:user.get_username }}</span>
+              <span class="text-[11px] font-semibold text-moss">{{ user.get_role_display|default:"Staff" }}</span>
+            </span>
+            <svg class="h-4 w-4 transition-transform" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z"/></svg>
+          </button>
+          <div class="hidden absolute right-0 mt-3 w-64 neu-card dropdown-panel p-2 z-50 animate-fade-up" data-dropdown-menu role="menu">
+            <div class="px-3 py-3 flex items-center gap-3">
+              {% include "partials/avatar.html" with person=user size="h-11 w-11 text-base" %}
+              <div class="min-w-0">
+                <p class="font-semibold truncate">{{ user.get_full_name|default:user.get_username }}</p>
+                <p class="text-xs text-moss truncate">@{{ user.get_username }} · {{ user.get_role_display }}</p>
+              </div>
+            </div>
+            <div class="neu-divider my-1"></div>
+            {% if user.role == "manager" %}
+              <a href="{% url 'core:manager_dashboard' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z"/></svg>Dashboard</a>
+            {% else %}
+              <a href="{% url 'core:cashier_dashboard' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Dashboard</a>
+            {% endif %}
+            <a href="{% url 'accounts:profile' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>My profile</a>
+            <a href="{% url 'accounts:password_change' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Change password</a>
+            <div class="neu-divider my-1"></div>
+            <form method="post" action="{% url 'accounts:logout' %}">
+              {% csrf_token %}
+              <button type="submit" class="nav-link w-full text-left !text-danger" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="!text-danger"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>Log out</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <nav class="flex items-center gap-2 sm:gap-3">
+          <a href="{% url 'accounts:login' %}" class="neu-btn neu-btn-sm sm:px-4 sm:py-2">Log in</a>
+          <a href="{% url 'accounts:signup' %}" class="neu-btn-primary neu-btn-sm sm:px-4 sm:py-2 hidden sm:inline-flex">Sign up</a>
+        </nav>
+      {% endif %}
+    </div>
+  </div>
+</header>

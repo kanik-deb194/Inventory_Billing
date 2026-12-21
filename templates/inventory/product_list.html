@@ -1,0 +1,72 @@
+{% extends base_template|default:"layouts/manager_base.html" %}
+{% load static %}
+{% block title %}Products{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">All items in stock, with their supplier and reorder level.</p>{% endblock %}
+{% block page_actions %}
+  {% include "partials/excel_tools.html" with kind="products" title="products" can_import=user.is_manager %}
+  {% if user.role == "manager" %}<a href="{% url 'inventory:product_create' %}" class="neu-btn-primary">Add product</a>{% endif %}
+{% endblock %}
+{% block content %}
+<form method="get" class="neu-card p-4 mb-6 grid gap-3 md:grid-cols-[1fr_auto_auto_auto] items-end neu-form" role="search">
+  <div>
+    <label for="q" class="neu-label">Search</label>
+    <input type="search" id="q" name="q" data-shortcut-search value="{{ q|default:'' }}" placeholder="Name or SKU" autocomplete="off" data-live-filter="#product-table">
+  </div>
+  <div>
+    <label for="category" class="neu-label">Category</label>
+    <select id="category" name="category">
+      <option value="">All</option>
+      {% for c in categories %}<option value="{{ c.pk }}" {% if selected_category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="stock" class="neu-label">Stock</label>
+    <select id="stock" name="stock">
+      <option value="">Any</option>
+      <option value="low" {% if stock_filter == "low" %}selected{% endif %}>Low</option>
+      <option value="out" {% if stock_filter == "out" %}selected{% endif %}>Out of stock</option>
+    </select>
+  </div>
+  <button type="submit" class="neu-btn">Filter</button>
+</form>
+
+<div class="neu-card p-4 md:p-6">
+  <div class="neu-table-wrap">
+    <table class="neu-table" id="product-table">
+      <thead><tr><th>Product</th><th class="hidden md:table-cell">Category</th><th class="hidden lg:table-cell">Supplier</th><th class="text-right">Price</th><th class="text-right">Stock</th>{% if user.role == "manager" %}<th class="text-right">Actions</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for product in page_obj %}
+        <tr data-filter-text="{{ product.name|lower }} {{ product.sku|lower }}">
+          <td>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="flex items-center gap-3 hover:text-moss">
+              <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/placeholder-product.svg' %}{% endif %}" alt="{{ product.name }}" class="product-thumb h-10 w-10" width="40" height="40" loading="lazy">
+              <span><span class="font-semibold block">{{ product.name }}</span><span class="text-xs text-moss">{{ product.sku }}</span></span>
+            </a>
+          </td>
+          <td class="hidden md:table-cell">{{ product.category.name|default:"—" }}</td>
+          <td class="hidden lg:table-cell">{{ product.supplier.name|default:"—" }}</td>
+          <td class="text-right tabular-nums">{{ CURRENCY|default:"৳" }}{{ product.price|floatformat:2 }}</td>
+          <td class="text-right">
+            {% if product.quantity == 0 %}<span class="badge-out">Out</span>
+            {% elif product.quantity <= product.reorder_level %}<span class="badge-low">{{ product.quantity }}</span>
+            {% else %}<span class="badge-ok">{{ product.quantity }}</span>{% endif %}
+          </td>
+          {% if user.role == "manager" %}
+          <td class="text-right whitespace-nowrap">
+            <a href="{% url 'inventory:stock_adjust' product.pk %}" class="neu-btn neu-btn-sm">Stock</a>
+            <a href="{% url 'inventory:product_update' product.pk %}" class="neu-btn neu-btn-sm">Edit</a>
+          </td>
+          {% endif %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="text-center text-moss py-10">No products found.{% if user.role == "manager" %} <a href="{% url 'inventory:product_create' %}" class="underline">Add one</a>.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="hidden text-center text-moss py-6" data-live-filter-empty>No products match your search on this page.</p>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/product-search.js' %}" defer></script>{% endblock %}

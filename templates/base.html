@@ -1,0 +1,67 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="{% block meta_description %}StockEase: track stock, make invoices and reorder automatically.{% endblock %}">
+  <meta name="theme-color" content="#EEEDDC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1B2213" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="{{ SITE_NAME }}: Inventory & Billing">
+  <meta property="og:image" content="{% static 'images/icon-512.png' %}">
+  {% block splash_meta %}{% endblock %}
+  <title>{% block title %}Dashboard{% endblock %} · {{ SITE_NAME|default:"StockEase" }}</title>
+  <script src="{% static 'js/theme-init.js' %}"></script>
+  <link rel="icon" href="{% static 'images/favicon-stockease.ico' %}?v=5" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}?v=5">
+  <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192.png' %}?v=5">
+  <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+  <link rel="manifest" href="{% static 'site.webmanifest' %}">
+  <link rel="preload" as="image" href="{% static 'images/logo-mark-128.png' %}">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}" data-placeholder-img="{% static 'images/placeholder-product.svg' %}"{% if user.is_authenticated %} data-new-invoice-url="{% url 'billing:invoice_create' %}"{% endif %}>
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[110] neu-btn">Skip to content</a>
+
+  <!-- Splash loader (first visit of a session only, see theme-init.js) -->
+  <div class="page-loader" id="page-loader" aria-hidden="true">
+    <div class="loader-ring"><img src="{% static 'images/logo-mark-128.png' %}" alt="" width="64" height="64"></div>
+    <p class="wordmark text-2xl"><span class="w1">Stock</span><span class="w2">Ease</span></p>
+    <p class="text-xs font-semibold uppercase tracking-[.3em] text-moss">Loading your shop…</p>
+  </div>
+  <div class="nav-progress" id="nav-progress" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="cursor-fx" id="cursor-fx" aria-hidden="true">
+    <span class="cursor-trail"></span><span class="cursor-trail"></span><span class="cursor-trail"></span><span class="cursor-trail"></span><span class="cursor-trail"></span>
+    <span class="cursor-ring"></span><span class="cursor-dot"></span>
+  </div>
+
+  {% include "partials/header.html" %}
+  {% include "partials/messages.html" %}
+
+  {% block layout %}
+    <main id="main" class="flex-1 w-full max-w-7xl mx-auto px-4 py-6">
+      {% block content %}{% endblock %}
+    </main>
+  {% endblock %}
+
+  {% include "partials/footer.html" %}
+  {% include "partials/confirm_delete_modal.html" %}
+
+  <button type="button" class="to-top" id="to-top" aria-label="Back to top">
+    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+
+  <noscript>
+    <style>.page-loader{display:none!important}</style>
+    <div class="fixed bottom-4 inset-x-4 neu-card-sm text-sm text-center z-50">Some features (invoice builder, live search, dark mode) need JavaScript enabled.</div>
+  </noscript>
+
+  <script src="{% static 'js/image-fallback.js' %}"></script>
+  <script src="{% static 'js/main.js' %}" defer></script>
+  <script src="{% static 'js/effects.js' %}" defer></script>
+  <script src="{% static 'js/messages.js' %}" defer></script>
+  <script src="{% static 'js/form-validation.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

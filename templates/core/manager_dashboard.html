@@ -1,0 +1,119 @@
+{% extends "layouts/manager_base.html" %}
+{% load static humanize %}
+{% block title %}Manager dashboard{% endblock %}
+{% block splash_meta %}<meta name="stockease-splash" content="1">{% endblock %}
+{% block back_button %}{% endblock %}
+{% block page_title %}Good to see you, {{ user.first_name|default:user.get_username }} <span class="inline-block animate-float">&#128075;</span>{% endblock %}
+{% block page_subtitle %}<p class="text-moss text-sm">Here's how the shop is doing today, {% now "l, j F Y" %}.</p>{% endblock %}
+{% block page_actions %}
+  <a href="{% url 'inventory:product_create' %}" class="neu-btn">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Product</a>
+  <a href="{% url 'billing:invoice_create' %}" class="neu-btn-primary">
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New invoice</a>
+{% endblock %}
+{% block content %}
+{% if pending_approval_count %}
+<a href="{% url 'accounts:staff_list' %}#pending" class="toast-warning !animate-none mb-6 flex items-center hover:shadow-neu transition-shadow">
+  <span class="h-7 w-7 shrink-0 rounded-full grid place-items-center font-bold shadow-neu-inset-sm text-warning">!</span>
+  <p class="flex-1 text-sm font-semibold">{{ pending_approval_count }} new cashier sign-up{{ pending_approval_count|pluralize }} waiting for your approval.</p>
+  <span class="text-sm font-bold text-moss pr-2">Review &rarr;</span>
+</a>
+{% endif %}
+
+<section class="grid grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 mb-8 perspective">
+  <div class="stat-tile" data-tilt data-tilt-max="6">
+    <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></span>
+    <span class="stat-label">Today's sales</span>
+    <span class="stat-value">{{ CURRENCY }}<span data-count="{{ stats.today_sales|default:0|floatformat:2 }}" data-decimals="2">{{ stats.today_sales|default:0|floatformat:2 }}</span></span>
+    <span class="text-xs text-moss">{{ stats.today_invoices|default:0 }} invoice{{ stats.today_invoices|default:0|pluralize }}</span>
+  </div>
+  <a href="{% url 'inventory:product_list' %}" class="stat-tile card-hover" data-tilt data-tilt-max="6">
+    <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg></span>
+    <span class="stat-label">Products</span>
+    <span class="stat-value" data-count="{{ stats.total_products|default:0 }}">{{ stats.total_products|default:0 }}</span>
+    <span class="text-xs text-moss">{{ stats.total_suppliers|default:0 }} supplier{{ stats.total_suppliers|default:0|pluralize }}</span>
+  </a>
+  <a href="{% url 'inventory:low_stock' %}" class="stat-tile card-hover" data-tilt data-tilt-max="6">
+    <span class="stat-icon {% if stats.low_stock_count %}!text-warning{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></span>
+    <span class="stat-label">Low stock</span>
+    <span class="stat-value {% if stats.low_stock_count %}!text-warning{% endif %}" data-count="{{ stats.low_stock_count|default:0 }}">{{ stats.low_stock_count|default:0 }}</span>
+    <span class="text-xs text-moss">at or below reorder level</span>
+  </a>
+  <a href="{% url 'reorders:reorder_list' %}" class="stat-tile card-hover" data-tilt data-tilt-max="6">
+    <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 00-14.9-4M4 4v4h4M4 13a8 8 0 0014.9 4M20 20v-4h-4"/></svg></span>
+    <span class="stat-label">Open reorders</span>
+    <span class="stat-value" data-count="{{ stats.pending_reorders|default:0 }}">{{ stats.pending_reorders|default:0 }}</span>
+    <span class="text-xs text-moss">created automatically</span>
+  </a>
+</section>
+
+<div class="grid xl:grid-cols-3 gap-6">
+  <section class="neu-card p-4 sm:p-6 xl:col-span-2" data-reveal>
+    <div class="flex items-center justify-between mb-4">
+      <h2>Recent invoices</h2>
+      <a href="{% url 'billing:invoice_list' %}" class="neu-btn neu-btn-sm">View all</a>
+    </div>
+    <div class="neu-table-wrap">
+      <table class="neu-table">
+        <thead><tr><th>Invoice</th><th>Customer</th><th class="hidden sm:table-cell">Cashier</th><th class="hidden md:table-cell">Date</th><th class="text-right">Total</th></tr></thead>
+        <tbody>
+        {% for invoice in recent_invoices %}
+          <tr>
+            <td><a class="font-semibold hover:text-moss" href="{% url 'billing:invoice_detail' invoice.pk %}">{{ invoice.number }}</a></td>
+            <td>{{ invoice.customer.name|default:"Walk-in customer" }}</td>
+            <td class="hidden sm:table-cell">{{ invoice.cashier.get_username }}</td>
+            <td class="hidden md:table-cell">{{ invoice.created_at|naturaltime }}</td>
+            <td class="text-right font-semibold tabular-nums">{{ CURRENCY }}{{ invoice.total|floatformat:2|intcomma }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-center text-moss py-8">No invoices yet. <a href="{% url 'billing:invoice_create' %}" class="underline">Create the first one</a>.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="neu-card p-4 sm:p-6" data-reveal>
+    <div class="flex items-center justify-between mb-4">
+      <h2>Running low</h2>
+      <a href="{% url 'inventory:low_stock' %}" class="neu-btn neu-btn-sm">See all</a>
+    </div>
+    <ul class="flex flex-col gap-3">
+    {% for product in low_stock_products %}
+      <li>
+        <a href="{% url 'inventory:product_detail' product.pk %}" class="neu-inset p-3 flex items-center gap-3 hover:shadow-neu-sm transition-shadow">
+          <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/placeholder-product.svg' %}{% endif %}" alt="" class="product-thumb h-10 w-10" width="40" height="40" loading="lazy">
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold truncate">{{ product.name }}</p>
+            <div class="bar-track h-1.5 mt-1.5"><div class="bar-fill" data-bar-value="{{ product.quantity }}" data-bar-max="{{ product.reorder_level }}" style="width:0"></div></div>
+          </div>
+          <span class="{% if product.quantity == 0 %}badge-out{% else %}badge-low{% endif %}">{{ product.quantity }} left</span>
+        </a>
+      </li>
+    {% empty %}
+      <li class="text-sm text-moss text-center py-6">Everything is well stocked. &#127881;</li>
+    {% endfor %}
+    </ul>
+  </section>
+
+  <section class="neu-card p-4 sm:p-6 xl:col-span-3" data-reveal>
+    <div class="flex items-center justify-between mb-4">
+      <h2>Latest automatic reorders</h2>
+      <a href="{% url 'reorders:reorder_list' %}" class="neu-btn neu-btn-sm">Manage</a>
+    </div>
+    <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+    {% for reorder in recent_reorders %}
+      <a href="{% url 'reorders:reorder_detail' reorder.pk %}" class="neu-card-sm card-hover">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <span class="font-semibold truncate">{{ reorder.product.name }}</span>
+          <span class="{% if reorder.status == 'pending' %}badge-low{% elif reorder.status == 'cancelled' %}badge-muted{% else %}badge-ok{% endif %}">{{ reorder.get_status_display }}</span>
+        </div>
+        <p class="text-xs text-moss">{{ reorder.quantity }} units from {{ reorder.supplier.name|default:"no supplier" }} · {{ reorder.created_at|naturaltime }}</p>
+      </a>
+    {% empty %}
+      <p class="text-sm text-moss">No reorder requests yet. They appear here automatically when stock runs low.</p>
+    {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
