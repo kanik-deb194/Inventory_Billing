@@ -26,8 +26,8 @@ module.exports = {
         ink: v("ink"),         // text on primary buttons
       },
       fontFamily: {
-        sans: ["Inter", "Segoe UI", "system-ui", "-apple-system", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
-        display: ["Poppins", "Inter", "Segoe UI", "system-ui", "sans-serif"],
+        sans: ["StockTaka", "Inter", "Segoe UI", "system-ui", "-apple-system", "Roboto", "Helvetica Neue", "Arial", "sans-serif"],
+        display: ["StockTaka", "Poppins", "Inter", "Segoe UI", "system-ui", "sans-serif"],
       },
       boxShadow: {
         "neu": "8px 8px 18px rgb(var(--c-shade) / .9), -8px -8px 18px rgb(var(--c-glow) / .9)",

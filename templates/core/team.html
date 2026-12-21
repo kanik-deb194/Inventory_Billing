@@ -1,0 +1,77 @@
+{% extends public_base %}
+{% load static %}
+{% block title %}Project team{% endblock %}
+{% block meta_description %}The students who built StockEase for CSE 4165 Web Programming at United International University (UIU).{% endblock %}
+{% block page_title %}Project team{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">The people behind StockEase</p>{% endblock %}
+{% block content %}
+<section class="team-hero mb-8" data-reveal>
+  <div class="relative grid lg:grid-cols-[1.3fr_1fr] gap-8 items-center">
+    <div>
+      <span class="academic-ribbon"><span class="dot"></span>Academic project</span>
+      <h2 class="hero-title text-3xl sm:text-4xl lg:text-5xl mt-4">Meet <span class="text-gradient">{{ course.team }}</span></h2>
+      <p class="mt-4 text-moss text-base sm:text-lg max-w-xl">Four UIU students who designed and built StockEase, an inventory and billing system, as the project for our Web Programming course.</p>
+    </div>
+    <dl class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+      <div class="course-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/></svg>
+        <div class="min-w-0"><dt class="stat-label">Course code</dt><dd class="font-semibold">{{ course.code }}</dd></div>
+      </div>
+      <div class="course-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+        <div class="min-w-0"><dt class="stat-label">Course title</dt><dd class="font-semibold">{{ course.title }}</dd></div>
+      </div>
+      <div class="course-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>
+        <div class="min-w-0"><dt class="stat-label">University</dt><dd class="font-semibold">{{ course.university }}</dd></div>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section class="grid sm:grid-cols-2 xl:grid-cols-4 gap-6 xl:gap-5 perspective" aria-label="Team members">
+  {% for m in members %}
+  <article class="team-card" data-tilt data-tilt-max="7" data-reveal>
+   <div class="team-inner">
+    <div class="team-photo">
+      <img src="{% static m.photo %}" alt="Photo of {{ m.name }}" width="720" height="900" loading="{% if forloop.counter <= 2 %}eager{% else %}lazy{% endif %}" decoding="async">
+      <span class="shine" aria-hidden="true"></span>
+      <span class="team-num" aria-hidden="true">{{ forloop.counter }}</span>
+      <span class="team-id"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h4M14 14h3"/></svg>ID {{ m.student_id }}</span>
+    </div>
+    <div class="px-3 pt-4 pb-3">
+      <h3 class="text-lg sm:text-xl font-extrabold leading-tight">{{ m.name }}</h3>
+      <dl class="mt-3 grid gap-2">
+        <div class="team-info">
+          <span class="team-info-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h4M14 14h3"/></svg></span>
+          <div class="min-w-0"><dt>Student ID</dt><dd class="tabular-nums tracking-wide">{{ m.student_id }}</dd></div>
+        </div>
+        <div class="team-info">
+          <span class="team-info-icon !text-[#128c4a]" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/></svg></span>
+          <div class="min-w-0"><dt>WhatsApp</dt><dd class="tabular-nums whitespace-nowrap"><a href="{{ m.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-moss">{{ m.whatsapp }}</a></dd></div>
+        </div>
+      </dl>
+      <a href="{{ m.whatsapp_url }}" target="_blank" rel="noopener noreferrer" class="wa-btn mt-4" aria-label="Chat with {{ m.name }} on WhatsApp ({{ m.whatsapp }})">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35zM12.04 21.5h-.01a9.45 9.45 0 01-4.82-1.32l-.35-.21-3.58.94.96-3.49-.23-.36a9.43 9.43 0 01-1.45-5.03c0-5.22 4.25-9.47 9.48-9.47 2.53 0 4.91.99 6.7 2.78a9.41 9.41 0 012.77 6.7c0 5.22-4.25 9.46-9.47 9.46zm8.06-17.53A11.33 11.33 0 0012.04.63C5.76.63.65 5.74.65 12.02c0 2.01.52 3.97 1.52 5.7L.55 23.62l6.03-1.58a11.36 11.36 0 005.45 1.39h.01c6.28 0 11.39-5.11 11.39-11.39 0-3.04-1.18-5.9-3.33-8.05z"/></svg>
+        <span class="whitespace-nowrap">Chat on WhatsApp</span>
+      </a>
+    </div>
+   </div>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="neu-card mt-8 p-6 sm:p-8" data-reveal>
+  <div class="flex flex-col md:flex-row md:items-center gap-5">
+    <span class="notice-emblem !h-14 !w-14" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg></span>
+    <div class="flex-1">
+      <h2 class="text-lg">A student project, not a real business</h2>
+      <p class="text-sm text-moss mt-1">StockEase was made for {{ course.code }} {{ course.title }} at {{ course.university }}. The shop, its products and invoices are demo data. Contact us on WhatsApp for questions about the project.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'core:terms' %}" class="neu-btn neu-btn-sm">Terms</a>
+      <a href="{% url 'core:privacy' %}" class="neu-btn neu-btn-sm">Privacy</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -26,6 +26,33 @@
         <svg class="icon-moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4 14.6A8.5 8.5 0 019.4 3.6a.6.6 0 00-.8-.7A9.7 9.7 0 1021.1 15.4a.6.6 0 00-.7-.8z"/></svg>
       </button>
 
+      {% if show_bell %}
+        <div class="relative" data-dropdown data-bell data-feed-url="{% url 'core:notification_feed' %}" data-read-all-url="{% url 'core:notification_mark_all' %}">
+          <button type="button" class="bell-btn {% if bell_unread %}has-unread{% endif %}" data-dropdown-toggle aria-expanded="false" aria-haspopup="true"
+                  aria-label="Notifications{% if bell_unread %}, {{ bell_unread }} unread{% endif %}" title="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0"/></svg>
+            <span class="bell-badge" data-bell-count {% if not bell_unread %}hidden{% endif %}>{% if bell_unread > 99 %}99+{% else %}{{ bell_unread }}{% endif %}</span>
+          </button>
+          <div class="hidden bell-panel neu-card dropdown-panel animate-fade-up" data-dropdown-menu role="menu" aria-label="Notifications">
+            <div class="bell-head">
+              <div>
+                <p class="font-display font-bold text-base">Notifications</p>
+                <p class="text-xs text-moss" data-bell-summary>{% if bell_unread %}{{ bell_unread }} unread{% else %}You're all caught up{% endif %}</p>
+              </div>
+              <form method="post" action="{% url 'core:notification_mark_all' %}" data-bell-read-all>
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="neu-btn neu-btn-sm text-xs" {% if not bell_unread %}disabled{% endif %}>Mark all read</button>
+              </form>
+            </div>
+            <div class="bell-list" data-bell-list>{% include "partials/bell_items.html" %}</div>
+            <div class="bell-foot">
+              <a href="{% url 'core:notification_list' %}" class="text-sm font-semibold text-moss hover:text-forest">See all notifications &rarr;</a>
+              <span class="text-[11px] text-forest/50">Updates live</span>
+            </div>
+          </div>
+        </div>
+      {% endif %}
+
       {% if user.is_authenticated %}
         <div class="relative" data-dropdown>
           <button type="button" class="neu-btn px-2 sm:px-3 py-1.5" data-dropdown-toggle aria-expanded="false" aria-haspopup="true" aria-label="Account menu">
@@ -52,6 +79,8 @@
             {% endif %}
             <a href="{% url 'accounts:profile' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>My profile</a>
             <a href="{% url 'accounts:password_change' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Change password</a>
+            {% if show_bell %}<a href="{% url 'core:notification_list' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0"/></svg>Notifications{% if bell_unread %}<span class="ml-auto badge-low" data-bell-count-mirror>{{ bell_unread }}</span>{% endif %}</a>{% endif %}
+            <a href="{% url 'core:team' %}" class="nav-link" role="menuitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Project team</a>
             <div class="neu-divider my-1"></div>
             <form method="post" action="{% url 'accounts:logout' %}">
               {% csrf_token %}
@@ -61,6 +90,7 @@
         </div>
       {% else %}
         <nav class="flex items-center gap-2 sm:gap-3">
+          <a href="{% url 'core:team' %}" class="neu-btn neu-btn-sm sm:px-4 sm:py-2 hidden md:inline-flex">Our team</a>
           <a href="{% url 'accounts:login' %}" class="neu-btn neu-btn-sm sm:px-4 sm:py-2">Log in</a>
           <a href="{% url 'accounts:signup' %}" class="neu-btn-primary neu-btn-sm sm:px-4 sm:py-2 hidden sm:inline-flex">Sign up</a>
         </nav>

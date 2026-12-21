@@ -47,7 +47,7 @@
 {% if remembered_username %}<form id="forget-me-form" method="post" action="{% url 'accounts:forget_me' %}" class="hidden">{% csrf_token %}</form>{% endif %}
 <div class="neu-divider my-6"></div>
 <p class="text-sm text-center text-moss">New cashier? <a href="{% url 'accounts:signup' %}" class="font-semibold text-forest underline decoration-moss/40 underline-offset-4 hover:decoration-moss">Create an account</a></p>
-<p class="text-xs text-center text-moss/80 mt-2">New accounts verify their email and phone, then a manager approves them.</p>
+<p class="text-xs text-center text-moss/80 mt-2">New accounts verify their email, then a manager approves them.</p>
 <div class="mt-6 rounded-2xl shadow-neu-inset-sm p-4 flex items-center gap-3">
   <span class="h-10 w-10 shrink-0 rounded-xl grid place-items-center shadow-neu-sm text-moss" aria-hidden="true">
     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -60,4 +60,5 @@
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
   </a>
 </div>
+<p class="text-[11px] text-center text-moss/80 mt-5 leading-relaxed">By logging in you agree to the <a href="{% url 'core:terms' %}" class="font-semibold underline">Terms</a> and <a href="{% url 'core:privacy' %}" class="font-semibold underline">Privacy Policy</a>.<br>A university project (CSE 4165, UIU) · <a href="{% url 'core:team' %}" class="font-semibold underline">Meet the team</a></p>
 {% endblock %}

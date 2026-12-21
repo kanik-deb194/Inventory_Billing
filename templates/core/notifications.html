@@ -1,0 +1,51 @@
+{% extends base_template %}
+{% load stockease %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">{% if unread_total %}{{ unread_total }} unread{% else %}You're all caught up{% endif %}</p>{% endblock %}
+{% block page_actions %}
+  <form method="post" action="{% url 'core:notification_mark_all' %}">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="neu-btn neu-btn-sm" {% if not unread_total %}disabled{% endif %}>&#10003; Mark all read</button>
+  </form>
+  <form method="post" action="{% url 'core:notification_clear' %}" data-confirm="Remove all notifications you have already read?">
+    {% csrf_token %}<button type="submit" class="neu-btn-danger neu-btn-sm">Clear read</button>
+  </form>
+{% endblock %}
+{% block content %}
+<div class="neu-card p-3 sm:p-4" data-reveal>
+  <div class="flex items-center gap-2 px-1 pb-3">
+    <a href="?show=all" class="filter-pill {% if show != 'unread' %}active{% endif %}">All</a>
+    <a href="?show=unread" class="filter-pill {% if show == 'unread' %}active{% endif %}">Unread {% if unread_total %}<span class="badge-low">{{ unread_total }}</span>{% endif %}</a>
+  </div>
+  {% if page_obj %}
+    <ul class="flex flex-col gap-1.5">
+      {% for n in page_obj %}
+        <li class="notif-row {% if n.is_unread %}is-unread{% endif %}">
+          <span class="bell-icon kind-{{ n.kind }} !h-11 !w-11">{% include "partials/bell_icon.html" with topic=n.topic %}</span>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p class="font-semibold">{{ n.title }}</p>
+              {% if n.is_unread %}<span class="badge-ok">New</span>{% endif %}
+            </div>
+            {% if n.body %}<p class="text-sm text-moss mt-0.5">{{ n.body }}</p>{% endif %}
+            <p class="text-xs text-forest/50 mt-1">{{ n.created_at|date:"d M Y, H:i" }} · {{ n.created_at|ago }}</p>
+          </div>
+          {% if n.url or n.is_unread %}
+          <form method="post" action="{% url 'core:notification_open' n.pk %}" class="shrink-0 self-center">
+            {% csrf_token %}<button type="submit" class="neu-btn neu-btn-sm">{% if n.url %}Open{% else %}Mark read{% endif %}</button>
+          </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="bell-empty py-16">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0"/></svg>
+      <p class="font-semibold text-forest text-base">{% if show == 'unread' %}No unread notifications{% else %}No notifications yet{% endif %}</p>
+      <p>New sign-ups, low stock, out-of-stock items and supplier emails will appear here.</p>
+    </div>
+  {% endif %}
+</div>
+{% include "partials/pagination.html" %}
+{% endblock %}

@@ -7,6 +7,9 @@
     </div>
     <p class="stat-label px-4 pb-2">Overview</p>
     <a href="{% url 'core:manager_dashboard' %}" class="nav-link {% if view == 'core:manager_dashboard' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM14 4v4h6V4zM4 20h6v-4H4z"/></svg>Dashboard</a>
+    <a href="{% url 'core:notification_list' %}" class="nav-link {% if view == 'core:notification_list' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0"/></svg>Notifications
+      {% if bell_unread %}<span class="ml-auto badge-low" data-bell-count-mirror>{{ bell_unread }}</span>{% endif %}
+    </a>
 
     <p class="stat-label px-4 pt-4 pb-2">Inventory</p>
     <a href="{% url 'inventory:product_list' %}" class="nav-link {% if view == 'inventory:product_list' or view == 'inventory:product_detail' or view == 'inventory:product_create' or view == 'inventory:product_update' or view == 'inventory:stock_adjust' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Products</a>
@@ -34,6 +37,10 @@
     <a href="{% url 'accounts:staff_list' %}" class="nav-link {% if view == 'accounts:staff_list' or view == 'accounts:staff_create' or view == 'accounts:staff_update' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Staff
       {% if pending_approval_count %}<span class="ml-auto badge-low badge-pulse" title="Sign-ups waiting for approval">{{ pending_approval_count }} new</span>{% endif %}
     </a>
+
+    <p class="stat-label px-4 pt-4 pb-2">About</p>
+    <a href="{% url 'core:team' %}" class="nav-link {% if view == 'core:team' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Project team</a>
+    <a href="{% url 'core:terms' %}" class="nav-link {% if view == 'core:terms' or view == 'core:privacy' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Terms &amp; privacy</a>
   </nav>
 </aside>
 {% endwith %}

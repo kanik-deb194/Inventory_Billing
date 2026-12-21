@@ -47,6 +47,7 @@
 
   {% include "partials/footer.html" %}
   {% include "partials/confirm_delete_modal.html" %}
+  {% include "partials/academic_notice.html" %}
 
   <button type="button" class="to-top" id="to-top" aria-label="Back to top">
     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -62,6 +63,8 @@
   <script src="{% static 'js/effects.js' %}" defer></script>
   <script src="{% static 'js/messages.js' %}" defer></script>
   <script src="{% static 'js/form-validation.js' %}" defer></script>
+  <script src="{% static 'js/notice.js' %}" defer></script>
+  {% if show_bell %}<script src="{% static 'js/bell.js' %}" defer></script>{% endif %}
   {% block extra_js %}{% endblock %}
 </body>
 </html>

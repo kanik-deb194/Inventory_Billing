@@ -1,0 +1,32 @@
+{% comment %}
+  "This is a university project" notice. Shown once per browser on the first visit
+  (static/js/notice.js remembers the "I understand" click). Any element with
+  data-open-notice (e.g. in the footer) opens it again.
+{% endcomment %}
+<div class="notice-backdrop" id="academic-notice" role="dialog" aria-modal="true" aria-labelledby="academic-notice-title" aria-describedby="academic-notice-text" hidden>
+  <div class="notice-panel">
+    <div class="flex items-start gap-5">
+      <span class="notice-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/></svg>
+      </span>
+      <div class="min-w-0 pt-1">
+        <span class="academic-ribbon"><span class="dot"></span>Academic project</span>
+        <h2 id="academic-notice-title" class="mt-3 text-2xl sm:text-[1.7rem] leading-tight">Welcome! StockEase is a university project, not a real shop.</h2>
+      </div>
+    </div>
+    <p id="academic-notice-text" class="mt-5 text-[15px] leading-relaxed text-forest/85">
+      This website was built by students as coursework. Nothing here is for sale, no payments are taken,
+      and the products, suppliers, customers and invoices are demo data made up for testing.
+    </p>
+    <dl class="mt-5 grid sm:grid-cols-2 gap-3">
+      <div class="notice-fact"><dt>Course code</dt><dd>CSE 4165</dd></div>
+      <div class="notice-fact"><dt>Course title</dt><dd>Web Programming</dd></div>
+      <div class="notice-fact sm:col-span-2"><dt>University</dt><dd>United International University (UIU), Dhaka</dd></div>
+    </dl>
+    <p class="mt-5 text-xs text-moss leading-relaxed">Please don't enter real payment details or other people's personal data. If you sign up, use your own email address, which is only used to verify your account. Read our <a href="{% url 'core:terms' %}" class="font-semibold underline">Terms &amp; Conditions</a> and <a href="{% url 'core:privacy' %}" class="font-semibold underline">Privacy Policy</a>.</p>
+    <div class="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
+      <a href="{% url 'core:team' %}" class="neu-btn" data-notice-ack>Meet the team</a>
+      <button type="button" class="neu-btn-primary px-7 py-3 text-base" data-notice-ack data-notice-focus>I understand</button>
+    </div>
+  </div>
+</div>

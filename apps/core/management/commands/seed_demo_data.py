@@ -9,14 +9,15 @@ Demo logins
   manager / Manager@123   (manager)
   cashier / Cashier@123   (cashier)
   rafi    / Cashier@123   (cashier)
-  nadia   / Cashier@123   (signed up, verified email + phone, waiting for approval)
-  tamim   / Cashier@123   (signed up, has not verified yet, so it can't be approved)
+  nadia   / Cashier@123   (signed up, verified her email, waiting for approval)
+  tamim   / Cashier@123   (signed up, has not verified his email yet, so he can't be approved)
 """
 
 import random
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
+from django.core.mail.backends.base import BaseEmailBackend
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.test.utils import override_settings
@@ -25,7 +26,8 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.billing.models import Customer, Invoice
 from apps.billing.services import create_invoice
-from apps.core.models import OutboxMessage
+from apps.core.mail import DemoAddressError, is_demo_address
+from apps.core.models import Notification, OutboxMessage
 from apps.inventory.models import Category, Product, StockMovement, Supplier
 from apps.reorders.models import ReorderRequest, SupplierNotification
 from apps.reorders.services import mark_received
@@ -46,7 +48,7 @@ SUPPLIERS = [
     ("Dhaka Beverage Distributors", "Sadia Islam", "+8801711000002", "sales@dhakabev.example", "45 Kazi Nazrul Islam Ave, Karwan Bazar, Dhaka 1215"),
     ("Crunchy Snacks Co.", "Arif Rahman", "+8801711000003", "supply@crunchysnacks.example", "Plot 7, BSCIC Industrial Area, Narayanganj"),
     ("Fresh Farm Dairy", "Mitu Akter", "+8801711000004", "dispatch@freshfarm.example", "Baghabari Milk Road, Sirajganj"),
-    ("CleanCare Supplies", "Jamal Uddin", "+8801711000005", "", "22 Mirpur Road, Dhanmondi, Dhaka 1205"),  # phone only: notified by SMS
+    ("CleanCare Supplies", "Jamal Uddin", "+8801711000005", "", "22 Mirpur Road, Dhanmondi, Dhaka 1205"),  # no email: call them
 ]
 
 CATEGORIES = {
@@ -98,6 +100,17 @@ CUSTOMERS = [
 ]
 
 
+class SeedEmailBackend(BaseEmailBackend):
+    """Used only while seeding: never sends anything. Demo addresses fail like they would for real."""
+
+    def send_messages(self, email_messages):
+        for message in email_messages:
+            demo = [a for a in message.recipients() if is_demo_address(a)]
+            if demo:
+                raise DemoAddressError(f"{', '.join(demo)} is a demo address, so no email was sent. Use a real email address.")
+        return len(email_messages)
+
+
 class Command(BaseCommand):
     help = "Load demo users, products, customers and 30 days of invoices."
 
@@ -111,12 +124,13 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING("The database already has data. Use --reset to replace it."))
             return
 
-        # While seeding, supplier emails/SMS are never really sent (even if SMTP is set up in .env):
-        # they are kept in memory and the notices are marked "dev inbox only".
+        # While seeding, nothing is ever emailed (even with Gmail set up in .env). The demo suppliers
+        # have made-up .example addresses, so their purchase orders show as "Not sent"; give a
+        # supplier a real email address to see a real purchase order arrive.
         started = timezone.now()
         with override_settings(
-            EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", EMAIL_CONFIGURED=False,
-            SMS_CONFIGURED=False, MESSAGING_ASYNC=False,
+            EMAIL_BACKEND="apps.core.management.commands.seed_demo_data.SeedEmailBackend", MESSAGING_ASYNC=False,
+            SHOP_EMAIL="orders@stockease.local",  # demo text never contains the real Gmail address from .env
         ):
             users = self._users()
             products = self._catalogue(users["manager"])
@@ -124,6 +138,7 @@ class Command(BaseCommand):
             count = self._sales(products, customers, [users["cashier"], users["rafi"], users["manager"]])
             self._close_one_reorder(users["manager"])
         OutboxMessage.objects.filter(created_at__gte=started).delete()
+        self._bell(users)
 
         self.stdout.write(self.style.SUCCESS(
             f"Demo data ready: {len(products)} products, {len(customers)} customers, {count} invoices, "
@@ -136,6 +151,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             SupplierNotification.objects.all().delete()
             OutboxMessage.objects.all().delete()
+            Notification.objects.all().delete()
             ReorderRequest.objects.all().delete()
             Invoice.objects.all().delete()
             Customer.objects.all().delete()
@@ -153,7 +169,9 @@ class Command(BaseCommand):
             user = User(username=username, role=role, first_name=first, last_name=last, email=email, phone=phone)
             user.is_staff = user.is_superuser = superuser  # only rayhan can open the Django admin
             user.is_approved = user.is_active = approved   # nadia and tamim wait for a manager's approval
-            user.email_verified = user.phone_verified = verified
+            user.email_verified = verified
+            if not verified:
+                user.verification_sent_at = timezone.now() - timedelta(hours=3)
             # set_password stores a salted PBKDF2 hash (the short demo password "rayhan" was
             # requested on purpose; the sign-up form would not accept such a weak password).
             user.set_password(password)
@@ -220,7 +238,7 @@ class Command(BaseCommand):
                 customer=customer, discount=discount,
             )
             Invoice.objects.filter(pk=invoice.pk).update(created_at=moment)
-            ReorderRequest.objects.filter(created_at__gt=moment).update(created_at=moment, notified_at=moment)
+            ReorderRequest.objects.filter(created_at__gt=moment).update(created_at=moment)
             SupplierNotification.objects.filter(sent_at__gt=moment).update(sent_at=moment)
             count += 1
         return count
@@ -230,3 +248,48 @@ class Command(BaseCommand):
         oldest = ReorderRequest.objects.open().order_by("created_at").first()
         if oldest:
             mark_received(oldest, user=manager)
+
+    def _bell(self, users):
+        """Replace the notifications made while seeding with a short, realistic set for each portal."""
+        from django.urls import reverse
+
+        Notification.objects.all().delete()
+        now = timezone.now()
+        manager, cashiers = users["manager"], [users["cashier"], users["rafi"]]
+        low = Product.objects.low_stock().order_by("quantity")
+        out = Product.objects.filter(quantity=0).first()
+        not_sent = SupplierNotification.objects.filter(delivered=False).count()
+
+        def add(user, minutes, title, body, url, topic, kind, read=False):
+            n = Notification.objects.create(user=user, title=title, body=body, url=url, topic=topic, kind=kind)
+            when = now - timedelta(minutes=minutes)
+            Notification.objects.filter(pk=n.pk).update(created_at=when, read_at=when if read else None)
+
+        add(manager, 2 * 24 * 60, "Welcome to StockEase, Nusrat!", "This bell shows sign-ups, low stock and supplier emails as they happen.",
+            reverse("core:manager_dashboard"), "account", "success", read=True)
+        if not_sent:
+            add(manager, 90, f"{not_sent} purchase order{'s' if not_sent != 1 else ''} not emailed",
+                "The demo suppliers use made-up .example addresses. Give a supplier a real email to receive the PDF.",
+                reverse("reorders:notification_log"), "reorder", "danger")
+        if low:
+            add(manager, 35, f"{low.count()} products are running low",
+                "Reorder requests were created automatically. Open Low stock to see them.",
+                reverse("inventory:low_stock"), "stock", "warning")
+        add(manager, 6, "New cashier waiting for approval",
+            "Nadia Islam (@nadia) verified her email. Approve or reject the request.",
+            reverse("accounts:staff_list") + "#pending", "signup", "warning")
+        for cashier in cashiers:
+            add(cashier, 3 * 24 * 60, f"Welcome to StockEase, {cashier.first_name}!",
+                "Your account was approved by Nusrat Jahan. You can start selling now.",
+                reverse("core:cashier_dashboard"), "account", "success", read=True)
+            if out:
+                add(cashier, 50, f"{out.name} is out of stock",
+                    "It can't be sold until new stock arrives. A reorder request is sent to the supplier automatically.",
+                    reverse("inventory:product_detail", args=[out.pk]), "stock", "danger")
+            elif low:
+                item = low.first()
+                add(cashier, 50, f"Only {item.quantity} {item.name} left",
+                    "Tell customers it may run out soon. The manager has been notified.",
+                    reverse("inventory:product_detail", args=[item.pk]), "stock", "warning")
+            add(cashier, 12, "Tip: press N to start a new sale", "On a laptop, N opens a new invoice and / jumps to search.",
+                reverse("billing:invoice_create"), "sale", "info")

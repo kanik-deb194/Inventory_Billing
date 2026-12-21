@@ -1,14 +1,25 @@
-from datetime import timedelta
+from datetime import date, timedelta
 
+from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db.models import Count, F, Sum
-from django.shortcuts import redirect, render
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST
 
-from apps.accounts.decorators import role_required
+from apps.accounts.decorators import role_required, staff_required
 from apps.accounts.models import User
 from apps.billing.models import Invoice
 from apps.inventory.models import Product, Supplier
 from apps.reorders.models import ReorderRequest
+
+from . import team
+from .models import Notification
 
 
 def home(request):
@@ -19,7 +30,7 @@ def home(request):
         if request.user.is_manager:
             return redirect("core:manager_dashboard")
         return redirect("core:cashier_dashboard")
-    return render(request, "core/home.html")
+    return render(request, "core/home.html", {"team_members": team.MEMBERS})
 
 
 @role_required(User.Role.MANAGER)
@@ -93,37 +104,95 @@ def csrf_failure(request, reason=""):
 
 
 # ---------------------------------------------------------------------------
-# Dev inbox: only when DEBUG is on AND no real email/SMS service is configured.
+# Public pages: Terms, Privacy, Team (open to everyone, logged in or not)
 # ---------------------------------------------------------------------------
-def dev_inbox(request):
-    """Demo helper: emails and SMS that were NOT really sent because .env has no SMTP / SMS
-    settings yet. Only available while DEBUG is on, so it never exists on a real server."""
-    import base64
-    import re
+LEGAL_UPDATED = date(2026, 12, 21)
 
-    from django.conf import settings
-    from django.contrib.staticfiles import finders
-    from django.http import Http404
 
-    from .models import OutboxMessage
+def terms(request):
+    return render(request, "core/terms.html", {"updated": LEGAL_UPDATED, "course": team.COURSE})
 
-    if not settings.DEBUG or (settings.EMAIL_CONFIGURED and settings.SMS_CONFIGURED):
-        raise Http404
-    logo = ""
-    path = finders.find("images/logo-mark-128.png")
-    if path:
-        with open(path, "rb") as fh:
-            logo = "data:image/png;base64," + base64.b64encode(fh.read()).decode()
-    inbox = []
-    for msg in OutboxMessage.objects.filter(status=OutboxMessage.Status.DEV)[:30]:
-        inbox.append({
-            "msg": msg,
-            "links": list(dict.fromkeys(re.findall(r"https?://[^\s<>\"']+", msg.body)))[:3],
-            "preview": msg.html.replace("cid:stockease-logo", logo) if msg.html else "",
-        })
-    return render(request, "core/dev_inbox.html", {
-        "inbox": inbox, "email_ready": settings.EMAIL_CONFIGURED, "sms_ready": settings.SMS_CONFIGURED,
+
+def privacy(request):
+    return render(request, "core/privacy.html", {"updated": LEGAL_UPDATED, "course": team.COURSE})
+
+
+def team_page(request):
+    return render(request, "core/team.html", {"members": team.MEMBERS, "course": team.COURSE})
+
+
+# ---------------------------------------------------------------------------
+# Notification bell (managers and cashiers)
+# ---------------------------------------------------------------------------
+BELL_SIZE = 8
+
+
+def _my_notifications(request):
+    return Notification.objects.filter(user=request.user)
+
+
+def _safe_target(request, url, fallback):
+    if url and url_has_allowed_host_and_scheme(url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return url
+    return fallback
+
+
+@staff_required
+def notification_list(request):
+    show = request.GET.get("show", "all")
+    items = _my_notifications(request)
+    unread_total = items.filter(read_at__isnull=True).count()
+    if show == "unread":
+        items = items.filter(read_at__isnull=True)
+    page_obj = Paginator(items, 20).get_page(request.GET.get("page"))
+    return render(request, "core/notifications.html", {
+        "page_obj": page_obj, "show": show, "unread_total": unread_total,
     })
+
+
+@never_cache
+@staff_required
+@require_GET
+def notification_feed(request):
+    """Polled by the bell (static/js/bell.js): unread count + the latest items as HTML."""
+    items = list(_my_notifications(request)[:BELL_SIZE])
+    unread = _my_notifications(request).filter(read_at__isnull=True).count()
+    html = render_to_string("partials/bell_items.html", {"bell_items": items}, request=request)
+    latest = items[0].pk if items else 0
+    return JsonResponse({"unread": unread, "latest": latest, "html": html})
+
+
+@staff_required
+@require_POST
+def notification_open(request, pk):
+    """Clicking an item marks it read, then opens its page."""
+    item = get_object_or_404(_my_notifications(request), pk=pk)
+    if item.read_at is None:
+        item.read_at = timezone.now()
+        item.save(update_fields=["read_at"])
+    fallback = reverse("core:notification_list")
+    return redirect(_safe_target(request, item.url, fallback))
+
+
+@staff_required
+@require_POST
+def notification_mark_all(request):
+    count = _my_notifications(request).filter(read_at__isnull=True).update(read_at=timezone.now())
+    if request.headers.get("x-requested-with") == "fetch":
+        return JsonResponse({"ok": True, "updated": count, "unread": 0})
+    if count:
+        messages.success(request, f"{count} notification{'s' if count != 1 else ''} marked as read.")
+    else:
+        messages.info(request, "You're all caught up.")
+    return redirect(_safe_target(request, request.POST.get("next"), reverse("core:notification_list")))
+
+
+@staff_required
+@require_POST
+def notification_clear(request):
+    count, _ = _my_notifications(request).filter(read_at__isnull=False).delete()
+    messages.success(request, f"Removed {count} read notification{'s' if count != 1 else ''}." if count else "There were no read notifications to remove.")
+    return redirect("core:notification_list")
 
 
 def favicon(request):

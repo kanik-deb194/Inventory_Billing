@@ -1,0 +1,92 @@
+{% extends "core/_legal_layout.html" %}
+{% block title %}Privacy Policy{% endblock %}
+{% block meta_description %}How StockEase, a university project for CSE 4165 Web Programming at UIU, handles personal data.{% endblock %}
+{% block page_title %}Privacy Policy{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">What we collect and why</p>{% endblock %}
+{% block legal_kicker %}Privacy Policy{% endblock %}
+{% block legal_heading %}Your data, <span class="text-gradient">kept small and safe</span>{% endblock %}
+{% block legal_intro %}We only collect what the shop system needs to work, we never sell it, and we explain every cookie we use.{% endblock %}
+{% block legal_toc %}
+  <a href="#who"><span>1</span>Who we are</a>
+  <a href="#collect"><span>2</span>What we collect</a>
+  <a href="#use"><span>3</span>How we use it</a>
+  <a href="#services"><span>4</span>Services we rely on</a>
+  <a href="#cookies"><span>5</span>Cookies and storage</a>
+  <a href="#security"><span>6</span>How we protect it</a>
+  <a href="#keep"><span>7</span>How long we keep it</a>
+  <a href="#choices"><span>8</span>Your choices</a>
+  <a href="#contact"><span>9</span>Contact</a>
+{% endblock %}
+{% block legal_switch %}<a href="{% url 'core:terms' %}"><span aria-hidden="true">&#8594;</span>Terms &amp; Conditions</a>{% endblock %}
+{% block legal_body %}
+<section id="who">
+  <h2><span class="num">1</span>Who we are</h2>
+  <p>StockEase is a student project by {{ course.team }} for <strong>{{ course.code }}: {{ course.title }}</strong> at <strong>{{ course.university }}</strong>. It is not a business, and we don't use your data for anything outside this project.</p>
+</section>
+
+<section id="collect">
+  <h2><span class="num">2</span>What we collect</h2>
+  <ul>
+    <li><strong>Account details</strong> you type when signing up or editing your profile: username, first and last name, email address, mobile number and (if you add one) a profile photo.</li>
+    <li><strong>Your password</strong>, but only as a one-way hash (PBKDF2-SHA256). The real password is never stored.</li>
+    <li><strong>Work you do in the app</strong>: invoices you create, stock changes, and the time you last logged in.</li>
+    <li><strong>Customer details</strong> that staff enter for invoices (name, phone, email, photo). Please use made-up demo data here.</li>
+    <li><strong>An email log</strong> (who an email went to, its subject and whether it was delivered), so problems can be fixed.</li>
+  </ul>
+</section>
+
+<section id="use">
+  <h2><span class="num">3</span>How we use it</h2>
+  <ul>
+    <li>To check that your email address is real, so a manager can approve your account.</li>
+    <li>To log you in, keep you logged in if you choose “Remember me”, and show the pages your role allows.</li>
+    <li>To send password-reset links and the notifications in your bell.</li>
+    <li>To show managers who made each sale. Your mobile number is kept for the shop's staff records only; we don't send SMS.</li>
+  </ul>
+  <p>We do not sell, rent or share your data for advertising, and we don't use tracking or analytics tools.</p>
+</section>
+
+<section id="services">
+  <h2><span class="num">4</span>Services we rely on</h2>
+  <ul>
+    <li><strong>Google (Gmail)</strong> delivers our emails, so the email address and message pass through Google's mail servers.</li>
+    <li><strong>Cloudinary</strong> may store uploaded pictures (products, profile and customer photos) when it is switched on for the deployed site.</li>
+  </ul>
+  <p>These providers handle the data under their own privacy policies and only for these purposes.</p>
+</section>
+
+<section id="cookies">
+  <h2><span class="num">5</span>Cookies and storage</h2>
+  <ul>
+    <li><strong>sessionid</strong>: keeps you logged in (needed).</li>
+    <li><strong>csrftoken</strong>: protects forms from being sent by other websites (needed).</li>
+    <li><strong>stockease_remember</strong>: remembers your username for 30 days, only if you tick “Remember me”.</li>
+    <li><strong>Browser storage</strong>: your light/dark theme, that you've seen the project notice, and the pages for the Back button. This never leaves your browser.</li>
+  </ul>
+  <p>We don't use advertising or third-party tracking cookies.</p>
+</section>
+
+<section id="security">
+  <h2><span class="num">6</span>How we protect it</h2>
+  <p>Passwords are hashed, every page checks your role on the server, forms are protected against CSRF, all input is validated and escaped against SQL injection and XSS, and repeated wrong logins are slowed down. Secrets such as the email password are kept in a private settings file, never in the code.</p>
+</section>
+
+<section id="keep">
+  <h2><span class="num">7</span>How long we keep it</h2>
+  <p>Notifications are removed after 60 days. Accounts and demo data stay until they are deleted by a manager or the site admin, or until the project is taken offline after the course, when all data is deleted.</p>
+</section>
+
+<section id="choices">
+  <h2><span class="num">8</span>Your choices</h2>
+  <ul>
+    <li>You can see and change your details and photo on <strong>My profile</strong> at any time.</li>
+    <li>You can ask a manager to correct or delete your account. A sign-up that isn't approved can be rejected and removed.</li>
+    <li>You can clear the cookies and browser storage in your browser settings whenever you like.</li>
+  </ul>
+</section>
+
+<section id="contact">
+  <h2><span class="num">9</span>Contact</h2>
+  <p>For any privacy question, message a member of the team on WhatsApp from the <a href="{% url 'core:team' %}">Project team</a> page.</p>
+</section>
+{% endblock %}

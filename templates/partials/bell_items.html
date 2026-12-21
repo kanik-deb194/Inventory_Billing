@@ -1,0 +1,26 @@
+{% load stockease %}{% comment %}
+  The list inside the bell dropdown. Rendered with the page and again by
+  core:notification_feed (static/js/bell.js refreshes it without reloading the page).
+  Each item is a small POST form: opening it marks it read (CSRF-protected), then goes to its page.
+{% endcomment %}
+{% if bell_items %}
+  {% for n in bell_items %}
+    <form method="post" action="{% url 'core:notification_open' n.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="bell-item {% if n.is_unread %}is-unread{% endif %}" role="menuitem">
+        <span class="bell-icon kind-{{ n.kind }}">{% include "partials/bell_icon.html" with topic=n.topic %}</span>
+        <span class="min-w-0 flex-1 pr-4">
+          <span class="block text-sm font-semibold leading-snug">{{ n.title }}</span>
+          {% if n.body %}<span class="block text-xs text-moss leading-snug mt-0.5 line-clamp-2">{{ n.body }}</span>{% endif %}
+          <span class="block text-[11px] text-forest/50 mt-1">{{ n.created_at|ago }}</span>
+        </span>
+      </button>
+    </form>
+  {% endfor %}
+{% else %}
+  <div class="bell-empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0"/></svg>
+    <p class="font-semibold text-forest">No notifications yet</p>
+    <p>Sign-ups, low stock and supplier emails will show up here.</p>
+  </div>
+{% endif %}

@@ -1,0 +1,85 @@
+{% extends "core/_legal_layout.html" %}
+{% block title %}Terms & Conditions{% endblock %}
+{% block meta_description %}Terms & Conditions for StockEase, a university project for CSE 4165 Web Programming at UIU.{% endblock %}
+{% block page_title %}Terms &amp; Conditions{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">The rules for using StockEase</p>{% endblock %}
+{% block legal_kicker %}Terms &amp; Conditions{% endblock %}
+{% block legal_heading %}Using <span class="text-gradient">StockEase</span> fairly and safely{% endblock %}
+{% block legal_intro %}By opening this website or creating an account you agree to these terms. They are short, and written in plain words.{% endblock %}
+{% block legal_toc %}
+  <a href="#academic"><span>1</span>A university project</a>
+  <a href="#agreement"><span>2</span>Agreeing to these terms</a>
+  <a href="#accounts"><span>3</span>Accounts and roles</a>
+  <a href="#use"><span>4</span>Acceptable use</a>
+  <a href="#demo"><span>5</span>Demo data, no real sales</a>
+  <a href="#emails"><span>6</span>Emails we send</a>
+  <a href="#content"><span>7</span>Your content and ours</a>
+  <a href="#warranty"><span>8</span>No warranty</a>
+  <a href="#changes"><span>9</span>Changes and ending</a>
+  <a href="#contact"><span>10</span>Contact</a>
+{% endblock %}
+{% block legal_switch %}<a href="{% url 'core:privacy' %}"><span aria-hidden="true">&#8594;</span>Privacy Policy</a>{% endblock %}
+{% block legal_body %}
+<section id="academic">
+  <h2><span class="num">1</span>A university project</h2>
+  <p>StockEase is coursework made by students of <strong>{{ course.university }}</strong> for the course <strong>{{ course.code }}: {{ course.title }}</strong> by {{ course.team }}. It shows how an inventory and billing system for a small shop could work.</p>
+  <p>It is <strong>not a real shop, company or commercial service</strong>. The shop name, address and phone number shown in the app, invoices and purchase orders are examples.</p>
+</section>
+
+<section id="agreement">
+  <h2><span class="num">2</span>Agreeing to these terms</h2>
+  <p>By using the website you agree to these Terms &amp; Conditions and to our <a href="{% url 'core:privacy' %}">Privacy Policy</a>. If you don't agree, please don't create an account or use the portals.</p>
+</section>
+
+<section id="accounts">
+  <h2><span class="num">3</span>Accounts and roles</h2>
+  <ul>
+    <li>Anyone can ask for a <strong>cashier</strong> account. You must confirm your email address with the link we send you, and a manager must approve the account before you can log in.</li>
+    <li>Give true details: your own name, an email address you can open, and your own mobile number.</li>
+    <li>Keep your password secret. You are responsible for what is done with your account. Passwords are stored only as secure hashes, so nobody (not even the team) can read them.</li>
+    <li>Managers can approve, edit, deactivate or remove staff accounts. The site admin can do everything on the Admin Page.</li>
+  </ul>
+</section>
+
+<section id="use">
+  <h2><span class="num">4</span>Acceptable use</h2>
+  <p>Please don't:</p>
+  <ul>
+    <li>try to break into other accounts, guess passwords or get around the role checks;</li>
+    <li>upload harmful files, or pictures you have no right to share;</li>
+    <li>enter real payment card details, or personal data of other people without their permission;</li>
+    <li>use the email features to send spam, or flood the site with automated requests.</li>
+  </ul>
+  <p>Accounts that break these rules can be disabled without notice.</p>
+</section>
+
+<section id="demo">
+  <h2><span class="num">5</span>Demo data, no real sales</h2>
+  <p>The products, prices, suppliers, customers, invoices and reports are made-up data for demonstration and testing. Invoices are not tax documents, no money changes hands, and no goods are delivered. Data may be reset at any time while the project is being tested or graded.</p>
+</section>
+
+<section id="emails">
+  <h2><span class="num">6</span>Emails we send</h2>
+  <p>StockEase sends only a few kinds of email: the link to confirm your email address, password-reset links, a note to managers when someone is waiting for approval, and purchase-order emails to suppliers when stock runs low. We never send marketing emails.</p>
+</section>
+
+<section id="content">
+  <h2><span class="num">7</span>Your content and ours</h2>
+  <p>You keep the rights to photos you upload (such as your profile photo); you allow us to show them inside StockEase. The StockEase name, logo, design and code were made by {{ course.team }} for this course. Fonts and libraries we use keep their own open-source licences.</p>
+</section>
+
+<section id="warranty">
+  <h2><span class="num">8</span>No warranty</h2>
+  <p>StockEase is a learning project and is provided “as is”. We test it carefully, but we can't promise it will always be available or free of mistakes, and it should not be used to run a real business. To the extent the law allows, the team and the university are not responsible for any loss caused by using it.</p>
+</section>
+
+<section id="changes">
+  <h2><span class="num">9</span>Changes and ending</h2>
+  <p>We may update these terms as the project changes; the date at the top shows the latest version. When the course ends, the website and its data may be taken offline and deleted.</p>
+</section>
+
+<section id="contact">
+  <h2><span class="num">10</span>Contact</h2>
+  <p>Questions about the project? Message any member of the team on WhatsApp from the <a href="{% url 'core:team' %}">Project team</a> page.</p>
+</section>
+{% endblock %}

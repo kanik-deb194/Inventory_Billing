@@ -12,5 +12,5 @@ class ReorderRequestAdmin(admin.ModelAdmin):
 
 @admin.register(SupplierNotification)
 class SupplierNotificationAdmin(admin.ModelAdmin):
-    list_display = ("reorder", "supplier", "channel", "recipient", "delivered", "simulated", "sent_at")
-    list_filter = ("channel", "delivered", "simulated")
+    list_display = ("reorder", "supplier", "recipient", "delivered", "error", "sent_at")
+    list_filter = ("delivered",)

@@ -24,4 +24,5 @@ urlpatterns = [
     path("staff/<int:pk>/edit/", views.staff_update, name="staff_update"),
     path("staff/<int:pk>/approve/", views.staff_approve, name="staff_approve"),
     path("staff/<int:pk>/reject/", views.staff_reject, name="staff_reject"),
+    path("staff/<int:pk>/confirm-email/", views.staff_confirm_email, name="staff_confirm_email"),
 ]

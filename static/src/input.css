@@ -42,6 +42,18 @@ html.dark {
   color-scheme: dark;
 }
 
+/* ---------- Taka sign ----------
+   Most fonts draw ৳ much smaller than the digits. StockTaka contains only the ৳ sign, drawn as
+   tall as the numbers, and is listed first in the font stack (tailwind.config.js), so every
+   amount on every page gets the bigger sign. unicode-range means it is only downloaded (4 KB)
+   when a page actually shows ৳. */
+@font-face {
+  font-family: "StockTaka";
+  src: url("../fonts/StockTaka.ttf") format("truetype");
+  unicode-range: U+09F3;
+  font-display: swap;
+}
+
 @layer base {
   html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
   body {
@@ -385,6 +397,147 @@ html.dark {
   .floating-box { @apply absolute rounded-2xl shadow-neu animate-float-rot; background-image: linear-gradient(145deg, rgb(var(--c-sage)), rgb(var(--c-moss))); }
   .step-num { @apply h-10 w-10 shrink-0 rounded-full grid place-items-center font-bold shadow-neu-inset-sm text-moss; }
   kbd { @apply px-1.5 py-0.5 rounded-md text-[11px] font-semibold shadow-neu-inset-sm; }
+
+  /* ---------- Academic project notice (first visit; static/js/notice.js) ---------- */
+  .notice-backdrop {
+    @apply fixed inset-0 z-[95] hidden items-center justify-center p-4 overflow-y-auto;
+    background: rgb(0 0 0 / .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  .notice-backdrop.is-open { @apply flex; animation: fade-in .3s ease both; }
+  .notice-backdrop.is-leaving { animation: fade-out .3s ease forwards; }
+  .notice-panel {
+    @apply relative w-full max-w-xl my-auto rounded-[1.75rem] p-6 sm:p-8 shadow-neu-lg ring-1 ring-sage/40 overflow-hidden;
+    background-color: rgb(var(--c-cream));
+    background-image: radial-gradient(520px 260px at 100% 0%, rgb(var(--c-lime) / .18), transparent 60%),
+                      radial-gradient(420px 220px at 0% 100%, rgb(var(--c-moss) / .14), transparent 60%);
+    animation: notice-in .55s cubic-bezier(.2,.9,.3,1.15) both;
+  }
+  .notice-panel::before {
+    content: ""; @apply absolute inset-x-0 top-0 h-1.5;
+    background: linear-gradient(90deg, rgb(var(--c-moss)), rgb(var(--c-lime)), rgb(var(--c-sage)), rgb(var(--c-moss)));
+    background-size: 300% 100%; animation: gradient-x 6s ease infinite;
+  }
+  .notice-emblem {
+    @apply relative h-16 w-16 shrink-0 rounded-2xl grid place-items-center shadow-glow;
+    color: rgb(var(--c-ink)); background-image: linear-gradient(135deg, rgb(var(--btn-from)), rgb(var(--btn-to)));
+    animation: soft-float 5s ease-in-out infinite;
+  }
+  .notice-emblem::after { content: ""; @apply absolute -inset-2 rounded-[1.4rem] border-2 border-dashed border-moss/40; animation: spin-slow 18s linear infinite; }
+  .notice-emblem svg { @apply h-8 w-8; }
+  .notice-fact { @apply rounded-2xl shadow-neu-inset-sm px-4 py-3 min-w-0; }
+  .notice-fact dt { @apply text-[11px] font-bold uppercase tracking-wider text-moss; }
+  .notice-fact dd { @apply font-semibold text-forest leading-snug mt-0.5; }
+  .academic-ribbon { @apply inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[.18em] text-moss shadow-neu-inset-sm; }
+  .academic-ribbon .dot { @apply h-2 w-2 rounded-full bg-moss; animation: pulse-ring 2s ease-out infinite; }
+
+  /* ---------- Notification bell (static/js/bell.js) ---------- */
+  .bell-btn { @apply neu-icon-btn h-11 w-11 p-0 overflow-visible; }
+  .bell-btn svg { @apply h-5 w-5; transform-origin: 50% 2px; }
+  .bell-btn.has-unread svg { animation: bell-ring 5s ease-in-out infinite; color: rgb(var(--c-moss)); }
+  .bell-btn.is-ringing svg { animation: bell-ring-now 1s ease-in-out; }
+  .bell-badge {
+    @apply absolute -top-1 -right-1 min-w-[1.35rem] h-[1.35rem] px-1 rounded-full grid place-items-center
+           text-[11px] font-extrabold leading-none text-white tabular-nums ring-2 pointer-events-none;
+    --tw-ring-color: rgb(var(--c-cream));
+    background-image: linear-gradient(135deg, #d0644e, #9b3324);
+    box-shadow: 0 4px 12px -2px rgb(166 61 47 / .6);
+  }
+  .bell-badge[hidden] { display: none; }
+  .bell-badge.bump { animation: bump-pop .45s cubic-bezier(.2,.9,.3,1.3); }
+  .bell-panel {
+    @apply absolute right-0 mt-3 w-[23rem] p-0 z-50 overflow-hidden;
+  }
+  @media (max-width: 639px) { .bell-panel { position: fixed; left: .75rem; right: .75rem; top: 4.75rem; width: auto; margin-top: 0; } }
+  .bell-head { @apply flex items-center justify-between gap-2 px-4 pt-4 pb-3; }
+  .bell-list { @apply max-h-[min(26rem,60vh)] overflow-y-auto px-2 pb-2; overscroll-behavior: contain; }
+  .bell-item {
+    @apply relative w-full flex items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200
+           hover:shadow-neu-sm hover:-translate-y-px focus-visible:shadow-neu-sm;
+  }
+  .bell-item.is-unread { background: linear-gradient(90deg, rgb(var(--c-lime) / .16), transparent 85%); }
+  .bell-item.is-unread::after { content: ""; @apply absolute right-3 top-3.5 h-2 w-2 rounded-full bg-moss; box-shadow: 0 0 0 3px rgb(var(--c-moss) / .2); }
+  .bell-icon { @apply h-9 w-9 shrink-0 rounded-xl grid place-items-center shadow-neu-inset-sm; }
+  .bell-icon svg { @apply h-[18px] w-[18px]; }
+  .bell-icon.kind-success { @apply text-moss; }
+  .bell-icon.kind-info { @apply text-forest/70; }
+  .bell-icon.kind-warning { @apply text-warning; }
+  .bell-icon.kind-danger { @apply text-danger; }
+  .bell-empty { @apply flex flex-col items-center text-center gap-2 px-6 py-10 text-sm text-moss; }
+  .bell-empty svg { @apply h-12 w-12 text-sage; animation: soft-float 4s ease-in-out infinite; }
+  .bell-foot { @apply flex items-center justify-between gap-2 px-4 py-3 border-t border-sage/30; }
+  .notif-row { @apply relative flex items-start gap-4 p-4 rounded-2xl transition-all duration-200; }
+  .notif-row.is-unread { background: linear-gradient(90deg, rgb(var(--c-lime) / .14), transparent 80%); box-shadow: inset 3px 0 0 rgb(var(--c-moss)); }
+  .filter-pill { @apply inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-semibold text-forest/70 transition-all hover:text-forest; }
+  .filter-pill.active { @apply text-forest shadow-neu-inset-sm; }
+
+  /* ---------- Team page ---------- */
+  .team-hero { @apply relative overflow-hidden rounded-[1.75rem] p-6 sm:p-10 shadow-neu; background-color: rgb(var(--c-cream)); }
+  .team-hero::before {
+    content: ""; @apply absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-70;
+    background: radial-gradient(circle, rgb(var(--c-lime) / .35), transparent 65%); animation: soft-blob 16s ease-in-out infinite;
+  }
+  .team-card { @apply relative rounded-[1.6rem]; }
+  .team-card::before {
+    content: ""; @apply absolute -inset-1 rounded-[1.8rem] opacity-0 transition-opacity duration-500 pointer-events-none;
+    z-index: 0;
+    background: conic-gradient(from var(--spin, 0deg), rgb(var(--c-lime)), rgb(var(--c-moss)), rgb(var(--c-sage)), rgb(var(--c-lime)));
+    filter: blur(12px);
+  }
+  .team-card:hover::before, .team-card:focus-within::before { @apply opacity-70; animation: spin-var 4s linear infinite; }
+  .team-inner { @apply relative h-full rounded-[1.6rem] p-2.5 shadow-neu transition-shadow duration-300; background-color: rgb(var(--c-cream)); }
+  .team-card:hover .team-inner { @apply shadow-neu-lg; }
+  .team-photo { @apply relative overflow-hidden rounded-[1.2rem] aspect-[4/5] bg-sage/20; }
+  .team-photo img { @apply h-full w-full object-cover transition-transform duration-700 ease-out; }
+  .team-card:hover .team-photo img { transform: scale(1.06); }
+  .team-photo::after {
+    content: ""; @apply absolute inset-0 pointer-events-none;
+    background: linear-gradient(180deg, transparent 55%, rgb(0 0 0 / .55));
+  }
+  .team-photo .shine { @apply absolute inset-0 z-10 pointer-events-none; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / .28) 50%, transparent 65%); transform: translateX(-120%); }
+  .team-card:hover .team-photo .shine { animation: shine 1.2s ease-out; }
+  .team-id { @apply absolute left-3 bottom-3 z-10 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-white tabular-nums; background: rgb(0 0 0 / .38); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgb(255 255 255 / .25); }
+  .team-num { @apply absolute right-3 top-3 z-10 h-9 w-9 grid place-items-center rounded-full text-sm font-extrabold; color: rgb(var(--c-ink)); background-image: linear-gradient(135deg, rgb(var(--btn-from)), rgb(var(--btn-to))); box-shadow: 0 6px 16px -4px rgb(0 0 0 / .4); }
+  .wa-btn {
+    @apply relative overflow-hidden isolate inline-flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[15px] font-semibold text-white
+           transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[.98];
+    background-image: linear-gradient(135deg, #2bd16a, #128c4a);
+    box-shadow: 0 10px 24px -10px rgb(18 140 74 / .8);
+  }
+  .wa-btn:hover { box-shadow: 0 16px 30px -10px rgb(18 140 74 / .9); color: #fff; }
+  .wa-btn svg { @apply h-5 w-5 shrink-0; }
+  .wa-btn::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; z-index: -1; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent); transform: translateX(-120%) skewX(-20deg); }
+  .wa-btn:hover::after { animation: shine 1s ease-out; }
+  .team-info { @apply flex items-center gap-3 rounded-xl shadow-neu-inset-sm px-3 py-2 min-w-0; }
+  .team-info dt { @apply text-[10px] font-bold uppercase tracking-wider text-moss leading-none; }
+  .team-info dd { @apply font-bold text-[15px] text-forest leading-tight mt-1; }
+  .team-info-icon { @apply h-8 w-8 shrink-0 rounded-lg grid place-items-center shadow-neu-sm text-moss; }
+  .team-info-icon svg { @apply h-4 w-4; }
+  .course-chip { @apply flex items-center gap-3 rounded-2xl px-4 py-3 shadow-neu-inset-sm min-w-0; }
+  .course-chip svg { @apply h-5 w-5 shrink-0 text-moss; }
+
+  /* ---------- Terms / Privacy ---------- */
+  .legal-hero { @apply relative overflow-hidden rounded-[1.75rem] p-6 sm:p-9 shadow-neu mb-6; background-color: rgb(var(--c-cream)); }
+  .legal-hero::after {
+    content: ""; @apply absolute -left-20 -bottom-24 h-64 w-64 rounded-full;
+    background: radial-gradient(circle, rgb(var(--c-moss) / .2), transparent 65%); animation: soft-blob 18s ease-in-out infinite;
+  }
+  .legal-toc a { @apply flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-forest/75 hover:text-forest hover:shadow-neu-sm transition-all; }
+  .legal-toc a span { @apply h-6 w-6 shrink-0 rounded-full grid place-items-center text-[11px] font-bold shadow-neu-inset-sm text-moss; }
+  .legal-toc a.is-active { @apply text-forest font-semibold shadow-neu-inset-sm; }
+  .legal-body section { @apply scroll-mt-28; }
+  .legal-body h2 { @apply flex items-center gap-3 text-lg sm:text-xl mb-3; }
+  .legal-body h2 .num { @apply h-8 w-8 shrink-0 rounded-xl grid place-items-center text-sm font-extrabold; color: rgb(var(--c-ink)); background-image: linear-gradient(135deg, rgb(var(--btn-from)), rgb(var(--btn-to))); }
+  .legal-body p, .legal-body li { @apply text-[15px] leading-relaxed text-forest/90; }
+  .legal-body p + p { @apply mt-3; }
+  .legal-body ul { @apply mt-3 flex flex-col gap-2; }
+  .legal-body li { @apply relative pl-6; }
+  .legal-body li::before { content: ""; @apply absolute left-1 top-[.6em] h-2 w-2 rounded-full bg-moss; box-shadow: 0 0 0 3px rgb(var(--c-moss) / .18); }
+  .legal-body a { @apply font-semibold text-moss underline decoration-moss/40 underline-offset-4 hover:text-forest; }
+  .legal-callout { @apply rounded-2xl border border-dashed border-moss/60 p-4 text-sm flex gap-3 items-start; background: rgb(var(--c-lime) / .08); }
+
+  /* ---------- Footer links ---------- */
+  .footer-links { @apply flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-sm; }
+  .footer-links a { @apply px-2.5 py-1 rounded-lg text-forest/75 hover:text-forest hover:shadow-neu-sm transition-all; }
 }
 
 @layer utilities {
@@ -401,6 +554,17 @@ html.dark {
 @keyframes shine { 0% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(280%) skewX(-20deg); } }
 @keyframes gradient-x { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes notice-in { from { opacity: 0; transform: translateY(26px) scale(.94) rotateX(8deg); } }
+@keyframes soft-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes soft-blob { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(24px,-30px) scale(1.08); } 66% { transform: translate(-20px,16px) scale(.94); } }
+@keyframes bump-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(var(--c-moss) / .55); } 100% { box-shadow: 0 0 0 8px rgb(var(--c-moss) / 0); } }
+@keyframes bell-ring { 0%, 88%, 100% { transform: rotate(0); } 90% { transform: rotate(14deg); } 92% { transform: rotate(-12deg); } 94% { transform: rotate(9deg); } 96% { transform: rotate(-6deg); } 98% { transform: rotate(3deg); } }
+@keyframes bell-ring-now { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(18deg); } 30% { transform: rotate(-15deg); } 45% { transform: rotate(11deg); } 60% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); } }
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes spin-var { to { --spin: 360deg; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

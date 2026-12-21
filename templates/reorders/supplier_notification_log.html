@@ -1,14 +1,14 @@
 {% extends "layouts/manager_base.html" %}
 {% block title %}Supplier notices{% endblock %}
 {% block page_title %}Supplier notifications{% endblock %}
-{% block page_subtitle %}<p class="text-sm text-moss">Every email and SMS sent to suppliers by the auto-reorder system, with its delivery status.</p>{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">Every purchase-order email sent to suppliers by the auto-reorder system, with its delivery status.</p>{% endblock %}
 {% block content %}
 <div class="flex flex-col gap-4">
 {% for n in page_obj %}
   <article class="neu-card p-5">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-        <span class="badge-muted">{{ n.get_channel_display|default:n.channel }}</span>
+        <span class="badge-muted">Email</span>
         {% include "reorders/_delivery_badge.html" %}
         <span class="font-semibold">{{ n.supplier.name }}</span>
         <span class="text-sm text-moss break-all">{{ n.recipient }}</span>

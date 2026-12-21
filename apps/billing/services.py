@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from apps.inventory.models import Product, StockMovement
+from apps.inventory.services import ring_if_sold_out
 
 from .models import Invoice, InvoiceItem
 from .utils import format_invoice_number, money
@@ -56,8 +57,10 @@ def create_invoice(*, cashier, items, customer=None, discount=0, notes=""):
             invoice=invoice, product=product, product_name=product.name,
             unit_price=product.price, quantity=qty, line_total=money(product.price * qty),
         )
+        old_quantity = product.quantity
         product.quantity -= qty
         product.save(update_fields=["quantity", "updated_at"])  # fires the auto-reorder signal
+        ring_if_sold_out(product, old_quantity)
         StockMovement.objects.create(
             product=product, change=-qty, quantity_after=product.quantity,
             reason=StockMovement.Reason.SALE, user=cashier, note=invoice.number,

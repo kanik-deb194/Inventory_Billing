@@ -1,24 +1,21 @@
 import re
+from datetime import timedelta
 
 from django.core import mail
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from apps.core.models import OutboxMessage
+from apps.core.models import Notification
 
 from .models import User
 
 SIGNUP = {
-    "username": "newbie", "first_name": "New", "last_name": "Bie", "email": "new@example.com",
-    "phone": "01711111111", "password1": "Sup3r-Secret!x", "password2": "Sup3r-Secret!x",
+    "username": "newbie", "first_name": "New", "last_name": "Bie", "email": "new.bie@gmail.com",
+    "phone": "01711111111", "password1": "Sup3r-Secret!x", "password2": "Sup3r-Secret!x", "accept_terms": "on",
 }
-
-
-def sms_code():
-    body = OutboxMessage.objects.filter(channel="sms").latest("id").body
-    return re.search(r"\b(\d{6})\b", body).group(1)
 
 
 def email_link():
@@ -29,17 +26,21 @@ class SignUpVerificationTests(TestCase):
     def setUp(self):
         cache.clear()
 
-    def test_signup_creates_unverified_cashier_and_sends_link_and_code(self):
+    def test_signup_creates_unverified_cashier_and_emails_the_link(self):
         resp = self.client.post(reverse("accounts:signup"), SIGNUP)
         user = User.objects.get(username="newbie")
         self.assertRedirects(resp, reverse("accounts:verify", args=[resp.url.split("/")[-2]]), fetch_redirect_response=False)
         self.assertEqual(user.role, User.Role.CASHIER)
-        self.assertFalse(user.is_active or user.is_approved or user.email_verified or user.phone_verified)
-        self.assertEqual(user.phone, "+8801711111111")                    # normalised
+        self.assertFalse(user.is_active or user.is_approved or user.email_verified)
+        self.assertEqual(user.phone, "+8801711111111")                    # kept (normalised), not verified
         self.assertTrue(user.password.startswith("pbkdf2_"))              # hashed
-        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(len(mail.outbox), 1)                             # only the email, no SMS
+        self.assertEqual(mail.outbox[0].to, ["new.bie@gmail.com"])
         self.assertIn("Verify my email", mail.outbox[0].alternatives[0][0])
-        self.assertTrue(OutboxMessage.objects.filter(channel="sms", to="+8801711111111").exists())
+        page = self.client.get(resp.url)
+        self.assertContains(page, "Verify your email")
+        self.assertNotContains(page, "SMS")
+        self.assertNotContains(page, "dev inbox")
 
     def test_phone_is_required_valid_and_unique(self):
         data = dict(SIGNUP, phone="")
@@ -51,19 +52,33 @@ class SignUpVerificationTests(TestCase):
         self.assertContains(resp, "already used")
         self.assertFalse(User.objects.filter(username="newbie").exists())
 
+    def test_terms_must_be_accepted(self):
+        data = dict(SIGNUP)
+        data.pop("accept_terms")
+        resp = self.client.post(reverse("accounts:signup"), data)
+        self.assertContains(resp, "accept the Terms")
+        self.assertFalse(User.objects.filter(username="newbie").exists())
+
+    def test_demo_email_addresses_are_refused(self):
+        for email in ("a@example.com", "b@shop.test", "c@stockease.local"):
+            resp = self.client.post(reverse("accounts:signup"), dict(SIGNUP, email=email))
+            self.assertContains(resp, "real email address")
+        self.assertFalse(User.objects.filter(username="newbie").exists())
+
     def test_signup_rejects_html_in_name(self):
         resp = self.client.post(reverse("accounts:signup"), dict(SIGNUP, first_name="<script>alert(1)</script>"))
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(User.objects.filter(username="newbie").exists())
 
     def test_full_verification_flow_then_approval_then_login(self):
-        manager = User.objects.create_user("boss", password="Pass-12345", role=User.Role.MANAGER, email="boss@example.com")
+        manager = User.objects.create_user("boss", password="Pass-12345", role=User.Role.MANAGER, email="boss@gmail.com")
         verify_url = self.client.post(reverse("accounts:signup"), SIGNUP).url
         user = User.objects.get(username="newbie")
+        token = verify_url.split("/")[-2]
 
         # Not verified yet: login explains and links to the verify page; manager can't approve.
         resp = self.client.post(reverse("accounts:login"), {"username": "newbie", "password": "Sup3r-Secret!x"})
-        self.assertContains(resp, "verify your email and phone")
+        self.assertContains(resp, "verify your email address")
         self.assertContains(resp, "/accounts/verify/")
         self.client.force_login(manager)
         self.client.post(reverse("accounts:staff_approve", args=[user.pk]))
@@ -71,37 +86,29 @@ class SignUpVerificationTests(TestCase):
         self.assertFalse(user.is_approved)
         self.client.logout()
 
-        # Wrong code, then right code.
-        resp = self.client.post(verify_url, {"action": "code", "code": "000000" if sms_code() != "000000" else "111111"})
-        self.assertContains(resp, "not right")
-        resp = self.client.post(verify_url, {"action": "code", "code": sms_code()})
-        self.assertRedirects(resp, verify_url, fetch_redirect_response=False)
-        user.refresh_from_db()
-        self.assertTrue(user.phone_verified)
-        self.assertFalse(user.email_verified)
-
-        # Status endpoint used by the page's polling.
-        status = self.client.get(reverse("accounts:verify_status", args=[verify_url.split("/")[-2]])).json()
-        self.assertEqual((status["email_verified"], status["phone_verified"], status["done"]), (False, True, False))
+        status = self.client.get(reverse("accounts:verify_status", args=[token])).json()
+        self.assertEqual((status["email_verified"], status["done"]), (False, False))
 
         # Click the email link: redirected straight to the "done" page.
         resp = self.client.get(email_link())
         self.assertRedirects(resp, reverse("accounts:verify_done"))
         user.refresh_from_db()
         self.assertTrue(user.email_verified)
-        self.assertTrue(any("waiting for approval" in m.subject for m in mail.outbox))  # manager told
+        self.assertTrue(any("waiting for approval" in m.subject for m in mail.outbox))  # manager emailed
+        self.assertTrue(Notification.objects.filter(user=manager, topic="signup").exists())  # and belled
 
-        # The link only works once / the page now forwards to done.
-        status = self.client.get(reverse("accounts:verify_status", args=[verify_url.split("/")[-2]])).json()
+        # The page's polling now forwards to "done"; the link can't be used again.
+        status = self.client.get(reverse("accounts:verify_status", args=[token])).json()
         self.assertTrue(status["done"])
 
-        # Approval, then login works.
+        # Approval, then login works and the new cashier gets a welcome notification.
         self.client.force_login(manager)
         self.client.post(reverse("accounts:staff_approve", args=[user.pk]))
         self.client.logout()
         user.refresh_from_db()
         self.assertTrue(user.is_active and user.is_approved)
         self.assertEqual(user.approved_by, manager)
+        self.assertTrue(Notification.objects.filter(user=user, topic="account").exists())
         resp = self.client.post(reverse("accounts:login"), {"username": "newbie", "password": "Sup3r-Secret!x"})
         self.assertEqual(resp.status_code, 302)
 
@@ -113,21 +120,35 @@ class SignUpVerificationTests(TestCase):
         self.assertFalse(User.objects.get(username="newbie").email_verified)
         self.assertRedirects(self.client.get(verify_url.replace("/verify/", "/verify/x")), reverse("accounts:login"))
 
-    def test_code_attempts_are_limited(self):
+    def test_resend_link_has_cooldown(self):
         verify_url = self.client.post(reverse("accounts:signup"), SIGNUP).url
-        right = sms_code()
-        wrong = "000000" if right != "000000" else "111111"
-        for _ in range(5):
-            self.client.post(verify_url, {"action": "code", "code": wrong})
-        resp = self.client.post(verify_url, {"action": "code", "code": right})
-        self.assertContains(resp, "Too many wrong codes")
-        self.assertFalse(User.objects.get(username="newbie").phone_verified)
+        self.client.post(verify_url, {"action": "resend_email"})
+        self.assertEqual(len(mail.outbox), 1)  # too soon: not sent again
+        User.objects.filter(username="newbie").update(verification_sent_at=timezone.now() - timedelta(minutes=5))
+        self.client.post(verify_url, {"action": "resend_email"})
+        self.assertEqual(len(mail.outbox), 2)
 
-    def test_resend_code_has_cooldown(self):
-        verify_url = self.client.post(reverse("accounts:signup"), SIGNUP).url
-        before = OutboxMessage.objects.filter(channel="sms").count()
-        self.client.post(verify_url, {"action": "resend_sms"})
-        self.assertEqual(OutboxMessage.objects.filter(channel="sms").count(), before)
+    def test_mail_server_failure_is_explained(self):
+        import smtplib
+        from unittest import mock
+
+        error = smtplib.SMTPAuthenticationError(535, b"Username and Password not accepted")
+        with mock.patch("apps.accounts.verification.send_branded_email", side_effect=error):
+            resp = self.client.post(reverse("accounts:signup"), SIGNUP, follow=True)
+        self.assertContains(resp, "refused the login")
+        self.assertTrue(User.objects.filter(username="newbie").exists())  # the account is still created
+
+    def test_manager_can_confirm_email_when_mail_cannot_arrive(self):
+        manager = User.objects.create_user("boss", password="Pass-12345", role=User.Role.MANAGER)
+        self.client.post(reverse("accounts:signup"), SIGNUP)
+        user = User.objects.get(username="newbie")
+        self.client.force_login(manager)
+        self.client.post(reverse("accounts:staff_confirm_email", args=[user.pk]))
+        user.refresh_from_db()
+        self.assertTrue(user.email_verified)
+        self.client.post(reverse("accounts:staff_approve", args=[user.pk]))
+        user.refresh_from_db()
+        self.assertTrue(user.is_approved)
 
 
 class LoginTests(TestCase):

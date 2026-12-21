@@ -5,11 +5,11 @@
 {% block content %}
 <div class="text-center">
   <div class="mx-auto mb-4 h-16 w-16 rounded-full shadow-neu-inset grid place-items-center text-moss text-3xl animate-pop" aria-hidden="true">&#10003;</div>
-  <h1 class="text-2xl mb-2">Email and phone verified</h1>
+  <h1 class="text-2xl mb-2">Email verified</h1>
   <p class="text-sm text-moss mb-6">Thanks! Your account is now waiting for a manager's approval. You'll be able to log in as soon as it's approved.</p>
   <div class="flex flex-col gap-3 text-left">
     <div class="flex items-center gap-3 rounded-2xl shadow-neu-inset-sm p-3"><span class="verify-step is-done">&#10003;</span><span class="text-sm font-semibold">Account created</span></div>
-    <div class="flex items-center gap-3 rounded-2xl shadow-neu-inset-sm p-3"><span class="verify-step is-done">&#10003;</span><span class="text-sm font-semibold">Email and phone verified</span></div>
+    <div class="flex items-center gap-3 rounded-2xl shadow-neu-inset-sm p-3"><span class="verify-step is-done">&#10003;</span><span class="text-sm font-semibold">Email verified</span></div>
     <div class="flex items-center gap-3 rounded-2xl shadow-neu-inset-sm p-3"><span class="verify-step"><span class="h-2 w-2 rounded-full bg-warning animate-pulse"></span></span><span class="text-sm font-semibold">Waiting for a manager's approval</span></div>
   </div>
   <a href="{% url 'accounts:login' %}" class="neu-btn-primary mt-6">Go to log in</a>

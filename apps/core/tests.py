@@ -116,3 +116,149 @@ class ExcelAndPdfTests(TestCase):
             resp = self.client.get(reverse(name))
             self.assertEqual(resp["Content-Type"], "application/pdf", name)
             self.assertTrue(resp.content.startswith(b"%PDF"), name)
+
+
+class PublicPagesTests(TestCase):
+    """Academic notice, Terms, Privacy and the Team page."""
+
+    def test_every_page_has_the_academic_notice_and_legal_links(self):
+        resp = self.client.get(reverse("core:home"))
+        self.assertContains(resp, 'id="academic-notice"')
+        self.assertContains(resp, "CSE 4165")
+        self.assertContains(resp, "Web Programming")
+        self.assertContains(resp, "United International University (UIU)")
+        self.assertContains(resp, reverse("core:terms"))
+        self.assertContains(resp, reverse("core:privacy"))
+        self.assertContains(resp, reverse("core:team"))
+
+    def test_terms_and_privacy_open_for_visitors_and_staff(self):
+        for name in ("core:terms", "core:privacy"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 200)
+        self.client.force_login(User.objects.create_user("c", password="x", role=User.Role.CASHIER))
+        resp = self.client.get(reverse("core:privacy"))
+        self.assertContains(resp, "Cashier navigation")  # stays inside the cashier portal
+
+    def test_team_page_shows_every_member_with_photo_id_and_whatsapp(self):
+        from django.contrib.staticfiles import finders
+
+        from .team import MEMBERS
+
+        resp = self.client.get(reverse("core:team"))
+        self.assertEqual(len(MEMBERS), 4)
+        for m in MEMBERS:
+            self.assertContains(resp, m["name"])
+            self.assertContains(resp, m["student_id"])
+            self.assertContains(resp, m["whatsapp_url"])
+            self.assertTrue(finders.find(m["photo"]), m["photo"])
+        self.assertContains(resp, "https://wa.me/8801857682285")
+        self.assertContains(resp, "https://wa.me/8801738433439")
+        self.assertContains(resp, "https://wa.me/8801629926257")
+        self.assertContains(resp, "https://wa.me/8801625003212")
+        self.assertContains(resp, 'rel="noopener noreferrer"')
+
+    def test_dev_inbox_is_gone(self):
+        self.assertEqual(self.client.get("/dev/inbox/").status_code, 404)
+
+    def test_bigger_taka_sign_font_is_bundled(self):
+        from django.contrib.staticfiles import finders
+
+        self.assertTrue(finders.find("fonts/StockTaka.ttf"))
+        with open(finders.find("css/output.css"), encoding="utf-8") as fh:
+            css = fh.read()
+        self.assertIn("StockTaka", css)
+        self.assertIn("U+09F3", css.upper())
+
+
+class NotificationBellTests(TestCase):
+    def setUp(self):
+        from .notify import notify
+
+        self.manager = User.objects.create_user("boss", password="x", role=User.Role.MANAGER)
+        self.cashier = User.objects.create_user("cash", password="x", role=User.Role.CASHIER)
+        self.admin = User.objects.create_superuser("rayhan", "r@x.com", "rayhan")
+        self.n1 = notify(self.manager, title="Low stock", body="Rice", url=reverse("inventory:low_stock"), topic="stock", kind="warning")
+        self.other = notify(self.cashier, title="Cashier only", url="/")
+        from .models import Notification
+
+        self.item = Notification.objects.get(user=self.manager)
+
+    def test_bell_shows_in_both_portals_with_unread_count(self):
+        self.client.force_login(self.manager)
+        resp = self.client.get(reverse("core:manager_dashboard"))
+        self.assertContains(resp, "data-bell")
+        self.assertContains(resp, "Low stock")
+        self.assertNotContains(resp, "Cashier only")
+        self.client.force_login(self.cashier)
+        resp = self.client.get(reverse("core:cashier_dashboard"))
+        self.assertContains(resp, "data-bell")
+        self.assertContains(resp, "Cashier only")
+
+    def test_feed_json(self):
+        self.client.force_login(self.manager)
+        data = self.client.get(reverse("core:notification_feed")).json()
+        self.assertEqual(data["unread"], 1)
+        self.assertIn("Low stock", data["html"])
+        self.assertEqual(self.client.get(reverse("core:notification_feed")).headers["Cache-Control"].count("no-cache"), 1)
+
+    def test_open_marks_read_and_redirects(self):
+        self.client.force_login(self.manager)
+        resp = self.client.post(reverse("core:notification_open", args=[self.item.pk]))
+        self.assertRedirects(resp, reverse("inventory:low_stock"))
+        self.item.refresh_from_db()
+        self.assertIsNotNone(self.item.read_at)
+        self.assertEqual(self.client.get(reverse("core:notification_feed")).json()["unread"], 0)
+
+    def test_open_needs_post_and_owner(self):
+        self.client.force_login(self.cashier)
+        self.assertEqual(self.client.get(reverse("core:notification_open", args=[self.item.pk])).status_code, 405)
+        self.assertEqual(self.client.post(reverse("core:notification_open", args=[self.item.pk])).status_code, 404)
+
+    def test_offsite_urls_are_never_followed(self):
+        from .models import Notification
+
+        evil = Notification.objects.create(user=self.manager, title="x", url="https://evil.example/")
+        self.client.force_login(self.manager)
+        resp = self.client.post(reverse("core:notification_open", args=[evil.pk]))
+        self.assertRedirects(resp, reverse("core:notification_list"))
+
+    def test_mark_all_and_clear(self):
+        self.client.force_login(self.manager)
+        resp = self.client.post(reverse("core:notification_mark_all"), HTTP_X_REQUESTED_WITH="fetch")
+        self.assertEqual(resp.json()["unread"], 0)
+        page = self.client.get(reverse("core:notification_list"))
+        self.assertContains(page, "all caught up")
+        self.client.post(reverse("core:notification_clear"))
+        self.assertFalse(self.manager.notifications.exists())
+        self.assertTrue(self.cashier.notifications.exists())  # other people's are untouched
+
+    def test_csrf_protected(self):
+        client = self.client_class(enforce_csrf_checks=True)
+        client.force_login(self.manager)
+        self.assertEqual(client.post(reverse("core:notification_mark_all")).status_code, 403)
+
+    def test_visitors_and_admin_have_no_bell(self):
+        self.assertEqual(self.client.get(reverse("core:notification_list")).status_code, 302)
+        self.assertNotContains(self.client.get(reverse("core:home")), "data-bell")
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse("core:notification_list")).status_code, 403)
+
+    def test_selling_the_last_item_rings_everyone(self):
+        from decimal import Decimal
+
+        from apps.billing.services import create_invoice
+        from apps.inventory.models import Product
+
+        p = Product.objects.create(name="Tea", sku="TEA", price=Decimal("10"), quantity=1, reorder_level=0)
+        with self.captureOnCommitCallbacks(execute=True):
+            create_invoice(cashier=self.cashier, items=[{"product_id": p.pk, "quantity": 1}])
+        for user in (self.manager, self.cashier):
+            self.assertTrue(user.notifications.filter(title="Tea is out of stock", kind="danger").exists())
+        self.assertFalse(self.admin.notifications.exists())
+
+    def test_password_change_notifies(self):
+        self.cashier.set_password("Old-Pass-123"); self.cashier.save()
+        self.client.force_login(self.cashier)
+        self.client.post(reverse("accounts:password_change"), {
+            "old_password": "Old-Pass-123", "new_password1": "New-Pass-456!", "new_password2": "New-Pass-456!",
+        })
+        self.assertTrue(self.cashier.notifications.filter(title="Your password was changed").exists())

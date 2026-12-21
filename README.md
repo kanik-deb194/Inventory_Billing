@@ -3,7 +3,9 @@
 A simple shop system for tracking stock and making invoices, built with **Django**, **HTML**,
 **Tailwind CSS** (neumorphism theme) and **vanilla JavaScript**.
 
-Made by **UIU Team Alpha Trinity**.
+Made by **UIU Team Alpha Trinity** for **CSE 4165: Web Programming** at
+**United International University (UIU)**. StockEase is a university project, not a real shop:
+visitors see a notice saying so on their first visit (and the footer says it on every page).
 
 ![StockEase](static/images/logo-full.png)
 
@@ -43,8 +45,8 @@ Open **http://127.0.0.1:8000** and log in.
 | Manager | `manager` | `Manager@123` | Dashboard, products, suppliers, reports, auto-reorders, staff and approvals. |
 | Cashier | `cashier` | `Cashier@123` | Phone-friendly screens: new sale, own invoices, stock, customers. |
 | Cashier | `rafi` | `Cashier@123` | Second cashier (shows that cashiers only see their own invoices). |
-| Waiting cashier | `nadia` | `Cashier@123` | Signed up and **verified** her email and phone, waiting for a manager to approve her. |
-| Unverified sign-up | `tamim` | `Cashier@123` | Signed up but **hasn't verified** yet, so the manager can't approve him. |
+| Waiting cashier | `nadia` | `Cashier@123` | Signed up and **verified** her email, waiting for a manager to approve her. |
+| Unverified sign-up | `tamim` | `Cashier@123` | Signed up but **hasn't verified** his email yet, so the manager can't approve him. |
 | **Site admin** | `rayhan` | `rayhan` | Only the Django **Admin Page**. Use the **Admin Page** button on the login page. |
 
 **The admin is separate from the shop.** `rayhan` is not a manager: the shop login refuses this
@@ -55,58 +57,65 @@ exactly as it is stored: a salted PBKDF2-SHA256 hash.
 > The admin password `rayhan` was requested on purpose. It is too weak for the sign-up form's
 > rules, so it was set directly. It is still stored as a hash. Change it before going online.
 
-## Sign up: email link + phone code + manager approval
+## Sign up: email verification + manager approval
 
-1. A new cashier fills in the **Sign up** form (a mobile number is required).
-2. StockEase emails a **verification link** and texts a **6-digit code**. The verify page shows both steps.
-3. Clicking the link (on any device) marks the email as verified and opens the next step straight away.
-   The verify page notices by itself and replaces itself, so no stale page is left behind.
-4. Typing the code verifies the phone (10 minutes, 5 tries, a new code every 60 seconds).
-5. Managers get an email and see the person under **Staff → Waiting for approval**, with
-   *Email verified* / *Phone verified* badges. **Approve** only works once both are verified.
-6. After approval the cashier can log in.
+1. A new cashier fills in the **Sign up** form: name, username, a real email address, a mobile
+   number (kept for the staff records, not verified) and a password, and ticks
+   **I agree to the Terms & Conditions and the Privacy Policy**. Made-up addresses such as
+   `@example.com` or `.local` are refused.
+2. StockEase emails a **verification link** right away. If the mail server refuses, the page says why.
+3. Clicking the link (on any device) marks the email as verified. The verify page notices by itself
+   and moves on, so no stale page is left behind. "Send the link again" works once a minute.
+4. Managers get a **bell notification** and an email, and see the person under
+   **Staff → Waiting for approval**. **Approve** only works once the email is verified.
+   If the email can't reach someone, the manager can press **Confirm email** (or the site admin can
+   use *Mark email as verified* on the Admin Page).
+5. After approval the cashier gets a welcome notification and can log in.
 
-Fake email addresses never get past step 3, and fake numbers never get past step 4.
+## Email (Gmail) — already set up in `.env`
 
-## Real email and SMS (fill in `.env`)
+All emails (verification links, password resets, manager alerts and supplier purchase orders) are
+sent through Gmail's SMTP server with the Google account and **App Password** saved in the private
+`.env` file next to `manage.py`. Nothing else needs to be configured.
 
-Out of the box nothing is really sent: every email and SMS is kept in the **dev inbox** at
-**http://127.0.0.1:8000/dev/inbox/** (only while `DEBUG` is on), so you can click the links and read
-the codes while testing. To send for real, copy `.env.example` to a new file named `.env` next to
-`manage.py`, fill in the parts below and restart the server.
+- `.env` is listed in `.gitignore`: **never upload it to GitHub or share it**. To use another
+  account, edit `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` and `SHOP_EMAIL`
+  (see `.env.example`) and restart the server.
+- If sending fails, the page shows a clear reason. *"The mail server refused the login"* means the
+  address or App Password is wrong, or the Google account doesn't allow App Passwords (some
+  school/work accounts block them; then create an App Password on a personal Gmail with
+  2-Step Verification turned on at https://myaccount.google.com/apppasswords).
+- Every email is logged on the Admin Page under **Core → Email log** (sent, failed with the reason,
+  or not sent because the address is a demo address).
+- Without `.env` the site still runs, but nothing can be emailed (the pages say so).
 
-**Email (Gmail, free):**
-1. Use (or create) a Gmail account for the shop and turn on **2-Step Verification**.
-2. Open https://myaccount.google.com/apppasswords, create an app password named "StockEase" and copy the 16 letters.
-3. In `.env`:
-   ```
-   EMAIL_HOST_USER=your.shop.address@gmail.com
-   EMAIL_HOST_PASSWORD=abcd efgh ijkl mnop
-   ```
-   Use the **app password**, not your normal Gmail password. Outlook, Brevo, Mailgun and others
-   also work: set `EMAIL_HOST` and `EMAIL_PORT` too (see `.env.example`).
+**Purchase orders to suppliers** go to each supplier's own email address, addressed to the contact
+person, with the product, SKU, quantity, unit cost, estimated total, current stock, delivery date
+and a **purchase-order PDF** attached. Replies go to `SHOP_EMAIL`. The demo suppliers have made-up
+`.example` addresses, so their orders show as *Not sent*: put a **real address** on a supplier
+(for example your own) to receive one. A supplier with no email is never contacted; the managers get
+a notification to phone them instead. **Reorders → Supplier notices** shows the status of each email.
 
-**SMS (Twilio):**
-1. Create an account at https://www.twilio.com/try-twilio and get a Twilio phone number.
-2. Copy the **Account SID**, **Auth Token** and the number from the Twilio Console into `.env`:
-   ```
-   TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-   TWILIO_AUTH_TOKEN=your_auth_token
-   TWILIO_FROM_NUMBER=+15551234567
-   ```
-   A free trial can only text numbers you verified in Twilio; a paid account can text anyone.
+## Notification bell
 
-Email and SMS work independently: you can set up only email, and SMS stays in the dev inbox.
-Sending happens in the background, so pages stay fast. Every attempt is recorded (Admin Page →
-*Outbox messages*), and a wrong password or no internet never breaks a sale.
+Managers and cashiers have a bell in the header with a live unread count (it checks every
+30 seconds and rings when something new arrives). Open it to see the latest items, click one to
+open its page (it's marked read), or **Mark all read**. **See all notifications** opens the full
+list with *All / Unread* filters and *Clear read*.
 
-**Reorder emails to suppliers** go to each supplier's own email address, so put **real addresses**
-on your suppliers (the demo ones end in `.example`, e.g. use your own address to test). Each email is
-addressed to that supplier's contact person and lists their name and address, the product, SKU,
-quantity, unit cost, estimated total, current stock, the delivery date and a reference, with a
-**purchase-order PDF** attached. Replies go to `SHOP_EMAIL`. Suppliers with only a phone number get
-a personalised SMS. **Reorders → Supplier notices** shows whether each message was *Delivered*,
-*Failed* (with the reason) or kept in the dev inbox.
+- Managers: new verified sign-ups, products that run out, auto-reorder emails sent or failed,
+  suppliers without email.
+- Cashiers: account approved, products that run out, password changed.
+
+## Project pages
+
+- **Project team** (`/team/`): photos, names, student IDs and WhatsApp numbers of the four team
+  members; *Chat on WhatsApp* opens a chat. Linked from the header, footer, home page, account menu
+  and the manager menu. Photos are in `static/images/team/`, details in `apps/core/team.py`.
+- **Terms & Conditions** (`/terms/`) and **Privacy Policy** (`/privacy/`): linked in the footer,
+  the sign-up form (must be accepted), the login page and the project notice.
+- **Project notice**: shown once per browser on the first visit; *Project notice* in the footer
+  opens it again.
 
 ## Forgot password and remember me
 
@@ -127,8 +136,12 @@ python manage.py seed_demo_data --reset
 
 ## What's new in this version
 
-- Sign-up **email verification link** and **SMS code**, then manager approval (see above).
-- **Real emails and SMS** from `.env`, with a dev inbox when they aren't set up.
+- **Email-only verification** through the team's Gmail (`.env`); SMS/Twilio and the dev inbox were removed.
+  The mobile number is still collected on sign-up.
+- **Bigger ৳ sign** everywhere: a small bundled font (`static/fonts/StockTaka.ttf`) draws ৳ as tall as
+  the digits on every page, chart and PDF.
+- **University project notice**, **Terms & Conditions**, **Privacy Policy** and the **Project team** page.
+- **Notification bell** for managers and cashiers.
 - **Personalised reorder emails** to each supplier with a purchase-order PDF.
 - **PDF downloads made on the server** (no print dialog): invoices, purchase orders, sales report,
   stock summary and best sellers. They download straight to the device.
@@ -165,7 +178,7 @@ python manage.py seed_demo_data --reset
 - **Two staff levels:** cashier and manager, checked on the server for every page.
 - **Invoices as PDF**: a nicely laid out A4 PDF made on the server, downloaded with one tap.
 - **Wow factor: auto-reorder.** When a sale drops stock to the reorder level, a reorder request is
-  created automatically and **the supplier gets a real, personalised email** (or SMS) with a
+  created automatically and **the supplier gets a real, personalised email** with a
   purchase-order PDF. Every message and its delivery status is in **Reorders → Supplier notices**.
   Nobody has to remember to restock. Mark a request **Received** and the stock is added back.
   `python manage.py check_low_stock` runs the same check for all products (safety net).
@@ -174,7 +187,7 @@ python manage.py seed_demo_data --reset
 
 | Rule | Where |
 |---|---|
-| Sign up / log in, hashed passwords | `apps/accounts` (Django's PBKDF2 hashing), email link + SMS code verification, manager approval, 5 wrong passwords lock the login for 15 minutes |
+| Sign up / log in, hashed passwords | `apps/accounts` (Django's PBKDF2 hashing), email-link verification, manager approval, 5 wrong passwords lock the login for 15 minutes |
 | Two user types, blocked even by typed links | `apps/accounts/decorators.py` (`role_required`) → 403 page |
 | SQL injection, XSS, CSRF | Django ORM only; templates auto-escape; CSRF token on every form; Content-Security-Policy header (`apps/core/middleware.py`) |
 | Phones and PCs | Cashier layout is phone-first; manager layout is PC-only (`templates/layouts/`) |
@@ -200,7 +213,7 @@ images in a local `media/` folder for development, so nothing ever breaks.
 ## Useful commands
 
 ```bash
-python manage.py test apps                  # run the 56 automated tests (never sends real messages)
+python manage.py test apps                  # run the 76 automated tests (never sends real messages)
 python manage.py seed_demo_data --reset     # rebuild the demo data
 python manage.py check_low_stock            # create missing reorder requests
 python manage.py createsuperuser            # extra site admin (Admin Page only)
@@ -211,7 +224,7 @@ npm install && npm run build:css            # only if you change Tailwind classe
 
 ```
 config/           settings, root URLs
-apps/core/        home, dashboards, error pages, security headers, email/SMS sending, PDFs, Excel, demo data
+apps/core/        home, dashboards, error pages, security headers, email sending, notification bell, team/terms/privacy pages, PDFs, Excel, demo data
 apps/accounts/    custom user (manager / cashier / site admin), sign up + verification, log in, staff
 apps/inventory/   products, categories, suppliers, stock movements
 apps/billing/     customers, invoices, invoice items, product search API

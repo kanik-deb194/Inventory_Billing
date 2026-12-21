@@ -1,14 +1,19 @@
 """
 Email helpers.
 
-* LoggingSMTPBackend: real SMTP (Gmail, Outlook, Brevo...) + a record in OutboxMessage.
-* DevInboxBackend: used when SMTP isn't configured. Nothing leaves the computer; the email is
-  printed in the terminal and saved in the dev inbox (/dev/inbox/) so links can still be clicked.
+* LoggingSMTPBackend: real SMTP (the Gmail account in .env) + a record in the email log
+  (OutboxMessage, visible on the Admin Page). Demo addresses (.example, .local, ...) are never
+  sent to, so the demo suppliers and users don't cause bounces.
+* NotConfiguredBackend: used when .env has no EMAIL_HOST_USER / EMAIL_HOST_PASSWORD. Nothing is
+  sent; the error explains what to add to .env.
 * send_branded_email(): renders emails/<name>.html + .txt with the StockEase logo inline.
+* friendly_email_error(): turns SMTP errors into a sentence people understand.
 * run_in_background(): sends without making the user wait for the mail server.
 """
 
 import logging
+import smtplib
+import socket
 import threading
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
@@ -24,6 +29,45 @@ from django.template.loader import render_to_string
 
 logger = logging.getLogger("apps.mail")
 
+# Reserved for examples and testing (RFC 2606 / 6761): these can never receive email.
+DEMO_DOMAIN_SUFFIXES = (".example", ".test", ".invalid", ".local", ".localhost")
+DEMO_DOMAINS = {"example.com", "example.org", "example.net", "localhost"}
+
+
+class EmailNotConfigured(Exception):
+    """.env has no Gmail address / app password."""
+
+
+class DemoAddressError(Exception):
+    """The recipient is a made-up demo address that can't receive email."""
+
+
+def is_demo_address(address):
+    domain = (address or "").rsplit("@", 1)[-1].strip().strip(">").lower()
+    return domain in DEMO_DOMAINS or domain.endswith(DEMO_DOMAIN_SUFFIXES)
+
+
+def friendly_email_error(exc):
+    """A short, human explanation of why an email could not be sent."""
+    if isinstance(exc, EmailNotConfigured):
+        return "Email is not set up on this server yet (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD in .env)."
+    if isinstance(exc, DemoAddressError):
+        return str(exc)
+    if isinstance(exc, smtplib.SMTPAuthenticationError):
+        return (
+            "The mail server refused the login. Check the Gmail address and the 16-letter app password in .env. "
+            "Some school or work Google accounts don't allow app passwords; then use a personal Gmail."
+        )
+    if isinstance(exc, smtplib.SMTPRecipientsRefused):
+        return "The mail server refused this email address. Check that it is typed correctly."
+    if isinstance(exc, smtplib.SMTPSenderRefused):
+        return "The mail server refused the sender address. DEFAULT_FROM_EMAIL must be the same Gmail address."
+    if isinstance(exc, smtplib.SMTPException):
+        return f"The mail server returned an error: {exc}"[:300]
+    if isinstance(exc, (socket.gaierror, socket.timeout, TimeoutError, ConnectionError, OSError)):
+        return "Could not reach the mail server. Check the internet connection and try again."
+    return "The email could not be sent. Please try again in a minute."
+
 
 def _html_of(message):
     for content, mimetype in getattr(message, "alternatives", []) or []:
@@ -37,7 +81,6 @@ def _record(message, status, error=""):
 
     try:
         OutboxMessage.objects.create(
-            channel=OutboxMessage.Channel.EMAIL,
             to=", ".join(message.to)[:500],
             subject=(message.subject or "")[:255],
             body=message.body or "",
@@ -53,10 +96,18 @@ class LoggingSMTPBackend(SMTPBackend):
     def send_messages(self, email_messages):
         sent = 0
         for message in email_messages:
+            demo = [addr for addr in message.recipients() if is_demo_address(addr)]
+            if demo:
+                text = f"{', '.join(demo)} is a demo address, so no email was sent. Use a real email address."
+                _record(message, "skipped", text)
+                logger.info("Email to %s skipped: %s", message.to, text)
+                if not self.fail_silently:
+                    raise DemoAddressError(text)
+                continue
             try:
                 count = super().send_messages([message]) or 0
             except Exception as exc:
-                _record(message, "failed", str(exc))
+                _record(message, "failed", friendly_email_error(exc) + f" ({exc.__class__.__name__}: {exc})")
                 logger.error("Email to %s failed: %s", message.to, exc)
                 if not self.fail_silently:
                     raise
@@ -66,14 +117,14 @@ class LoggingSMTPBackend(SMTPBackend):
         return sent
 
 
-class DevInboxBackend(BaseEmailBackend):
+class NotConfiguredBackend(BaseEmailBackend):
     def send_messages(self, email_messages):
         for message in email_messages:
-            _record(message, "dev")
-            logger.info(
-                "[DEV INBOX] Email to %s | %s\n%s", ", ".join(message.to), message.subject, message.body
-            )
-        return len(email_messages)
+            _record(message, "failed", friendly_email_error(EmailNotConfigured()))
+        logger.warning("Email is not set up (.env): %d email(s) not sent.", len(email_messages))
+        if not self.fail_silently:
+            raise EmailNotConfigured("Email is not set up in .env")
+        return 0
 
 
 def run_in_background(func, *args, **kwargs):

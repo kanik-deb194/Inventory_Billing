@@ -47,7 +47,10 @@ def reorder_update_status(request, pk):
             if services.resend(reorder):
                 messages.success(request, f"The order is being sent to {reorder.supplier.name} again. Its status shows below.")
             else:
-                messages.warning(request, "This product has no supplier with an email or phone. Add one first.")
+                if reorder.supplier and reorder.supplier.phone:
+                    messages.warning(request, f"{reorder.supplier.name} has no email address. Call {reorder.supplier.phone} or add their email first.")
+                else:
+                    messages.warning(request, "This product has no supplier with an email address. Add one first.")
         elif status == ReorderRequest.Status.RECEIVED:
             services.mark_received(reorder, user=request.user)
             messages.success(request, f"Marked as received. {reorder.quantity} units added to {reorder.product.name}.")

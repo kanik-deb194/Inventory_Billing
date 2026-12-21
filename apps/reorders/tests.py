@@ -8,22 +8,38 @@ from django.urls import reverse
 from apps.accounts.models import User
 from apps.inventory.models import Product, Supplier
 
+from apps.core.models import Notification
+
 from .models import ReorderRequest
 
 
 class ReorderTests(TestCase):
     def setUp(self):
         self.manager = User.objects.create_user("boss", password="Pass-12345", role=User.Role.MANAGER)
-        self.supplier = Supplier.objects.create(name="Supp", phone="01711111111")
+        self.supplier = Supplier.objects.create(name="Supp", phone="01711111111", email="orders@supp.com")
         self.client.force_login(self.manager)
 
-    def test_creating_a_low_product_creates_request_sms_supplier(self):
+    def test_creating_a_low_product_creates_request_and_emails_supplier(self):
         with self.captureOnCommitCallbacks(execute=True):
             p = Product.objects.create(name="Milk", sku="M1", price=Decimal("90"), quantity=2,
                                        reorder_level=5, reorder_quantity=20, supplier=self.supplier)
         r = ReorderRequest.objects.get(product=p)
         self.assertEqual(r.status, ReorderRequest.Status.SENT)
-        self.assertEqual(r.notifications.get().channel, "sms")
+        self.assertTrue(r.notifications.get().delivered)
+        self.assertTrue(Notification.objects.filter(user=self.manager, topic="reorder", kind="success").exists())
+
+    def test_supplier_without_email_is_not_contacted_and_managers_are_told(self):
+        phone_only = Supplier.objects.create(name="Phone Only", phone="01722222222")
+        with self.captureOnCommitCallbacks(execute=True):
+            p = Product.objects.create(name="Soap", sku="S1", price=Decimal("50"), quantity=1,
+                                       reorder_level=5, reorder_quantity=20, supplier=phone_only)
+        r = ReorderRequest.objects.get(product=p)
+        self.assertEqual(r.status, ReorderRequest.Status.PENDING)
+        self.assertFalse(r.notifications.exists())
+        bell = Notification.objects.get(user=self.manager, topic="reorder")
+        self.assertIn("has no email address. Call", bell.body)
+        resp = self.client.get(reverse("reorders:reorder_detail", args=[r.pk]))
+        self.assertContains(resp, "has no email address")
 
     def test_mark_received_adds_stock(self):
         with self.captureOnCommitCallbacks(execute=True):
@@ -100,7 +116,20 @@ class SupplierEmailTests(TestCase):
         self.assertEqual(r.status, ReorderRequest.Status.PENDING)
         n = r.notifications.get()
         self.assertFalse(n.delivered)
-        self.assertIn("SMTP down", n.error)
+        self.assertIn("Could not reach the mail server", n.error)
+        self.assertTrue(Notification.objects.filter(user=self.manager, kind="danger").exists())
+
+    def test_demo_addresses_are_never_sent_to_by_the_real_backend(self):
+        from django.core import mail as django_mail
+
+        from apps.core.mail import DemoAddressError, LoggingSMTPBackend
+        from apps.core.models import OutboxMessage
+
+        backend = LoggingSMTPBackend(host="localhost", port=1, fail_silently=False)
+        message = django_mail.EmailMessage("Hi", "Body", "shop@gmail.com", ["orders@greenvalley.example"])
+        with self.assertRaises(DemoAddressError):
+            backend.send_messages([message])
+        self.assertEqual(OutboxMessage.objects.get().status, "skipped")
 
     def test_purchase_order_pdf_download(self):
         p = self._low("MILK", self.fresh)

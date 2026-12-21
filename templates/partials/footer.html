@@ -1,16 +1,28 @@
 {% load static %}
 <footer class="mt-auto no-print">
   <div class="max-w-[1440px] mx-auto px-4 lg:px-6 pt-6 pb-28 md:pb-6">
-    <div class="neu-card px-6 py-5 flex flex-col md:flex-row items-center justify-between gap-4 text-sm">
-      <div class="flex items-center gap-3">
-        <span class="brand-mark p-0.5 rounded-xl"><img src="{% static 'images/logo-mark-128.png' %}" alt="" width="36" height="36" class="h-9 w-9" loading="lazy"></span>
-        <div>
-          <p class="wordmark text-lg"><span class="w1">Stock</span><span class="w2">Ease</span></p>
-          <p class="text-xs text-moss">Track stock. Make invoices. Never forget to restock.</p>
+    <div class="neu-card px-6 py-5 text-sm">
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="brand-mark p-0.5 rounded-xl"><img src="{% static 'images/logo-mark-128.png' %}" alt="" width="36" height="36" class="h-9 w-9" loading="lazy"></span>
+          <div>
+            <p class="wordmark text-lg"><span class="w1">Stock</span><span class="w2">Ease</span></p>
+            <p class="text-xs text-moss">Track stock. Make invoices. Never forget to restock.</p>
+          </div>
         </div>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="{% url 'core:team' %}">Our team</a>
+          <a href="{% url 'core:terms' %}">Terms &amp; Conditions</a>
+          <a href="{% url 'core:privacy' %}">Privacy Policy</a>
+          <a href="{% url 'core:terms' %}#academic" data-open-notice>Project notice</a>
+        </nav>
+        <p class="hidden xl:block text-xs text-moss">Shortcuts: <kbd>/</kbd> search · <kbd>N</kbd> new invoice · <kbd>T</kbd> theme</p>
       </div>
-      <p class="text-moss text-center">&copy; {% now "Y" %} {{ SITE_NAME|default:"StockEase" }} · Made by UIU Team Alpha Trinity</p>
-      <p class="hidden lg:block text-xs text-moss">Shortcuts: <kbd>/</kbd> search · <kbd>N</kbd> new invoice · <kbd>T</kbd> theme</p>
+      <div class="neu-divider"></div>
+      <div class="flex flex-col md:flex-row items-center justify-between gap-2 text-xs text-moss text-center md:text-left">
+        <p class="flex items-center gap-2"><span class="academic-ribbon !text-[10px] !py-0.5"><span class="dot"></span>Academic project</span> CSE 4165 · Web Programming · United International University (UIU)</p>
+        <p>&copy; {% now "Y" %} {{ SITE_NAME|default:"StockEase" }} · Made by UIU Team Alpha Trinity · Not a real shop</p>
+      </div>
     </div>
   </div>
 </footer>

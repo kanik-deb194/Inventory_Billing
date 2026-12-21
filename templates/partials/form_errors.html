@@ -11,14 +11,20 @@
 {% endif %}
 {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
 {% for field in form.visible_fields %}
-  <div class="mb-4 {% if field.field.widget.input_type == 'checkbox' %}flex items-center gap-3{% endif %}">
-    {% if field.field.widget.input_type == 'checkbox' %}
-      {{ field }}<label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
-    {% else %}
-      <label for="{{ field.id_for_label }}" class="neu-label">{{ field.label }}{% if field.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>
-      {{ field }}
-    {% endif %}
+  {% if field.field.widget.input_type == 'checkbox' %}
+  <div class="mb-4">
+    <div class="flex items-start gap-3">
+      {{ field }}<label for="{{ field.id_for_label }}" class="text-sm font-semibold leading-snug pt-0.5">{{ field.label }}</label>
+    </div>
+    {% if field.help_text %}<p class="field-help pl-8">{{ field.help_text|safe }}</p>{% endif %}
+    {% for err in field.errors %}<p class="field-error pl-8" data-server-error>{{ err }}</p>{% endfor %}
+  </div>
+  {% else %}
+  <div class="mb-4">
+    <label for="{{ field.id_for_label }}" class="neu-label">{{ field.label }}{% if field.field.required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>
+    {{ field }}
     {% if field.help_text %}<p class="field-help">{{ field.help_text|safe }}</p>{% endif %}
     {% for err in field.errors %}<p class="field-error" data-server-error>{{ err }}</p>{% endfor %}
   </div>
+  {% endif %}
 {% endfor %}

@@ -19,13 +19,18 @@
           <p class="text-xs text-moss truncate">@{{ member.get_username }} · signed up {{ member.date_joined|timesince }} ago</p>
           <div class="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
             <span class="{% if member.email_verified %}badge-ok{% else %}badge-low{% endif %}" title="{{ member.email }}">{% if member.email_verified %}&#10003;{% else %}&#9675;{% endif %} Email {% if member.email_verified %}verified{% else %}not verified{% endif %}</span>
-            <span class="{% if member.phone_verified %}badge-ok{% else %}badge-low{% endif %}" title="{{ member.phone }}">{% if member.phone_verified %}&#10003;{% else %}&#9675;{% endif %} Phone {% if member.phone_verified %}verified{% else %}not verified{% endif %}</span>
+            {% if member.phone %}<span class="badge-muted">&#9742; {{ member.phone }}</span>{% endif %}
           </div>
         </div>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
+        {% if not member.email_verified %}
+        <form method="post" action="{% url 'accounts:staff_confirm_email' member.pk %}" data-confirm="Confirm the email of {{ member.get_username }} yourself? Only do this if you know {{ member.email }} really belongs to them.">
+          {% csrf_token %}<button type="submit" class="neu-btn neu-btn-sm" title="Use this if the verification email can't reach them">Confirm email</button>
+        </form>
+        {% endif %}
         <form method="post" action="{% url 'accounts:staff_approve' member.pk %}">
-          {% csrf_token %}<button type="submit" class="neu-btn-primary neu-btn-sm" {% if not member.is_verified %}disabled title="They must verify their email and phone first"{% endif %}>&#10003; Approve</button>
+          {% csrf_token %}<button type="submit" class="neu-btn-primary neu-btn-sm" {% if not member.is_verified %}disabled title="They must verify their email first"{% endif %}>&#10003; Approve</button>
         </form>
         <form method="post" action="{% url 'accounts:staff_reject' member.pk %}" data-confirm="Reject and remove the sign-up from {{ member.get_username }}?">
           {% csrf_token %}<button type="submit" class="neu-btn-danger neu-btn-sm">Reject</button>
@@ -35,7 +40,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="text-sm text-moss">No sign-ups are waiting. New cashier accounts appear here; you can approve them once they verify their email and phone.</p>
+  <p class="text-sm text-moss">No sign-ups are waiting. New cashier accounts appear here; you can approve them once they verify their email.</p>
   {% endif %}
 </section>
 

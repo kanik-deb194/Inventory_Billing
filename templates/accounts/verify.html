@@ -1,77 +1,62 @@
 {% extends "layouts/auth_base.html" %}
-{% block title %}Verify your account{% endblock %}
+{% block title %}Verify your email{% endblock %}
 {% block brand_title %}Almost there, {{ member.first_name|default:member.username }}!{% endblock %}
-{% block brand_text %}We check that your email and phone are real. Then a manager approves your account and you can start selling.{% endblock %}
+{% block brand_text %}We check that your email address is real. Then a manager approves your account and you can start selling.{% endblock %}
 {% block content %}
-<div id="verify-root" data-status-url="{% url 'accounts:verify_status' token %}" data-email-verified="{{ state.email_verified|yesno:'1,0' }}" data-phone-verified="{{ state.phone_verified|yesno:'1,0' }}">
+<div id="verify-root" data-status-url="{% url 'accounts:verify_status' token %}" data-email-verified="{{ state.email_verified|yesno:'1,0' }}">
   <div class="mb-6">
-    <h1 class="text-2xl">Verify your account</h1>
-    <p class="text-sm text-moss mt-1">Two quick steps. This page updates by itself when you click the link in your email.</p>
+    <h1 class="text-2xl">Verify your email</h1>
+    <p class="text-sm text-moss mt-1">One quick step. This page moves on by itself when you click the link in your email, even on another device.</p>
   </div>
 
-  <!-- Step 1: email -->
-  <section class="rounded-2xl shadow-neu-inset-sm p-4 mb-4">
-    <div class="flex items-start gap-3">
-      <span class="verify-step {% if state.email_verified %}is-done{% endif %}" aria-hidden="true">
-        {% if state.email_verified %}&#10003;{% else %}1{% endif %}
-      </span>
-      <div class="min-w-0 flex-1">
-        <p class="font-semibold">Email address</p>
-        <p class="text-xs text-moss break-all">{{ member.email }}</p>
-        {% if state.email_verified %}
-          <span class="badge-ok mt-2 inline-flex">Verified</span>
-        {% else %}
-          <p class="text-sm mt-2">Open the email from StockEase and click <strong>Verify my email</strong>. Check spam if you can't see it.</p>
-          <p class="text-xs text-moss mt-2 flex items-center gap-2" data-verify-waiting><span class="h-2 w-2 rounded-full bg-warning animate-pulse"></span>Waiting for you to click the link…</p>
-          <form method="post" class="mt-3">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="resend_email">
-            <button type="submit" class="neu-btn neu-btn-sm">Send the link again</button>
-          </form>
-        {% endif %}
+  <ol class="flex flex-col gap-3">
+    <li class="flex items-center gap-3 rounded-2xl shadow-neu-inset-sm p-3">
+      <span class="verify-step is-done" aria-hidden="true">&#10003;</span>
+      <div class="min-w-0">
+        <p class="text-sm font-semibold">Account created</p>
+        <p class="text-xs text-moss break-all">@{{ member.username }}{% if member.phone %} · Mobile {{ member.phone }}{% endif %}</p>
       </div>
-    </div>
-  </section>
+    </li>
 
-  <!-- Step 2: phone -->
-  <section class="rounded-2xl shadow-neu-inset-sm p-4">
-    <div class="flex items-start gap-3">
-      <span class="verify-step {% if state.phone_verified %}is-done{% endif %}" aria-hidden="true">
-        {% if state.phone_verified %}&#10003;{% else %}2{% endif %}
-      </span>
-      <div class="min-w-0 flex-1">
-        <p class="font-semibold">Mobile number</p>
-        <p class="text-xs text-moss">{{ member.phone }}</p>
-        {% if state.phone_verified %}
-          <span class="badge-ok mt-2 inline-flex">Verified</span>
-        {% else %}
-          <form method="post" class="mt-3 neu-form" novalidate>
-            {% csrf_token %}
-            <input type="hidden" name="action" value="code">
-            <label for="code" class="neu-label">6-digit code from the SMS</label>
-            <div class="flex gap-2">
-              <input id="code" name="code" class="neu-input text-center tracking-[.5em] font-bold text-lg" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required {% if code_error %}aria-invalid="true"{% endif %}>
-              <button type="submit" class="neu-btn-primary shrink-0">Verify</button>
-            </div>
-            {% if code_error %}<p class="field-error" data-server-error>{{ code_error }}</p>{% endif %}
-          </form>
-          <form method="post" class="mt-3">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="resend_sms">
-            <button type="submit" class="neu-btn neu-btn-sm" data-resend data-resend-in="{{ state.resend_in }}">Send a new code</button>
-          </form>
-        {% endif %}
+    <li class="rounded-2xl shadow-neu-inset-sm p-4">
+      <div class="flex items-start gap-3">
+        <span class="verify-step" aria-hidden="true">2</span>
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold">Confirm your email address</p>
+          <p class="text-xs text-moss break-all">{{ member.email }}</p>
+          <p class="text-sm mt-2">Open the email from <strong>StockEase</strong> and click <strong>Verify my email</strong>. If you can't see it in a minute, check the Spam or Promotions folder.</p>
+          <p class="text-xs text-moss mt-3 flex items-center gap-2" data-verify-waiting><span class="h-2 w-2 rounded-full bg-warning animate-pulse"></span>Waiting for you to click the link…</p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            {% if email_domain == "gmail.com" or email_domain == "bscse.uiu.ac.bd" or email_domain == "uiu.ac.bd" %}
+              <a href="https://mail.google.com/mail/u/0/#search/StockEase" class="neu-btn-primary neu-btn-sm" target="_blank" rel="noopener">Open Gmail</a>
+            {% elif email_domain == "outlook.com" or email_domain == "hotmail.com" or email_domain == "live.com" %}
+              <a href="https://outlook.live.com/mail/" class="neu-btn-primary neu-btn-sm" target="_blank" rel="noopener">Open Outlook</a>
+            {% elif email_domain == "yahoo.com" %}
+              <a href="https://mail.yahoo.com/" class="neu-btn-primary neu-btn-sm" target="_blank" rel="noopener">Open Yahoo Mail</a>
+            {% endif %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="resend_email">
+              <button type="submit" class="neu-btn neu-btn-sm" data-resend data-resend-in="{{ state.resend_in }}">Send the link again</button>
+            </form>
+          </div>
+        </div>
       </div>
-    </div>
-  </section>
+    </li>
 
-  {% if dev_inbox %}
-    <div class="mt-5 rounded-2xl border border-dashed border-sage p-4 text-sm">
-      <p class="font-semibold">Demo mode</p>
-      <p class="text-moss text-xs mt-1">Real email or SMS isn't set up in <code>.env</code> yet, so the link and the code are kept in the dev inbox instead of being sent.</p>
-      <a href="{% url 'core:dev_inbox' %}" class="neu-btn neu-btn-sm mt-3" target="_blank" rel="noopener">Open dev inbox</a>
+    <li class="flex items-center gap-3 rounded-2xl shadow-neu-inset-sm p-3 opacity-70">
+      <span class="verify-step" aria-hidden="true">3</span>
+      <p class="text-sm font-semibold">A manager approves your account</p>
+    </li>
+  </ol>
+
+  {% if not email_ready %}
+    <div class="mt-5 rounded-2xl border border-dashed border-danger/60 p-4 text-sm" role="alert">
+      <p class="font-semibold">Email isn't set up on this server</p>
+      <p class="text-moss text-xs mt-1">The site owner has to add the Gmail address and its app password to the <code>.env</code> file. Until then a manager or the site admin can confirm your email for you.</p>
     </div>
   {% endif %}
+  <p class="text-xs text-moss mt-5">Typed the wrong email? Ask a manager to remove this request, then sign up again.</p>
 </div>
 <p class="text-sm text-center text-moss mt-6">Already finished? <a href="{% url 'accounts:login' %}" class="font-semibold text-forest underline decoration-moss/40 underline-offset-4">Log in</a></p>
 {% endblock %}

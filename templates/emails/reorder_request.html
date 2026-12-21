@@ -13,8 +13,8 @@
   <tr style="background:#FFFFFF;">
     <td style="padding:12px;">{{ product.name }}<br><span style="font-size:12px;color:#6B7653;">SKU {{ product.sku }}{% if category %} · {{ category }}{% endif %}</span></td>
     <td style="padding:12px;text-align:right;font-weight:700;">{{ quantity }}</td>
-    <td style="padding:12px;text-align:right;">{{ CURRENCY }}{{ unit_cost|floatformat:2 }}</td>
-    <td style="padding:12px;text-align:right;font-weight:700;">{{ CURRENCY }}{{ estimated_total|floatformat:2 }}</td>
+    <td style="padding:12px;text-align:right;"><span style="font-size:1.3em;line-height:1;vertical-align:-0.06em;">{{ CURRENCY }}</span>&nbsp;{{ unit_cost|floatformat:2 }}</td>
+    <td style="padding:12px;text-align:right;font-weight:700;"><span style="font-size:1.3em;line-height:1;vertical-align:-0.06em;">{{ CURRENCY }}</span>&nbsp;{{ estimated_total|floatformat:2 }}</td>
   </tr>
 </table>
 

@@ -25,9 +25,10 @@ class User(AbstractUser):
     avatar = models.ImageField(
         "profile photo", upload_to="avatars/", blank=True, max_length=255, validators=[validate_image_file]
     )
-    # Self sign-ups must prove the email (link) and phone (SMS code) are real before approval.
+    # Self sign-ups must prove their email is real (by clicking the emailed link) before approval.
+    # The phone number is kept for the shop's records only.
     email_verified = models.BooleanField(default=True)
-    phone_verified = models.BooleanField(default=True)
+    verification_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
     # Cashiers who sign up themselves wait for a manager's approval before they can log in.
     is_approved = models.BooleanField(default=True, db_index=True)
     approved_by = models.ForeignKey(
@@ -57,7 +58,7 @@ class User(AbstractUser):
 
     @property
     def is_verified(self):
-        return self.email_verified and self.phone_verified
+        return self.email_verified
 
     @property
     def initials(self):
@@ -68,16 +69,3 @@ class User(AbstractUser):
     @property
     def is_pending_approval(self):
         return not self.is_approved
-
-
-class PhoneVerification(models.Model):
-    """The latest 6-digit SMS code sent to a user. Only a hash of the code is stored."""
-
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="phone_verification")
-    phone = models.CharField(max_length=20)
-    code_hash = models.CharField(max_length=128)
-    attempts = models.PositiveSmallIntegerField(default=0)
-    sent_at = models.DateTimeField()
-
-    def __str__(self):
-        return f"Phone code for {self.user}"

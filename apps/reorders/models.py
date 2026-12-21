@@ -50,22 +50,16 @@ class ReorderRequest(models.Model):
 
 
 class SupplierNotification(models.Model):
-    """A record of every email / SMS sent to a supplier about a reorder."""
-
-    class Channel(models.TextChoices):
-        EMAIL = "email", "Email"
-        SMS = "sms", "SMS"
+    """A record of every email sent to a supplier about a reorder."""
 
     reorder = models.ForeignKey(ReorderRequest, on_delete=models.CASCADE, related_name="notifications")
     supplier = models.ForeignKey(
         "inventory.Supplier", on_delete=models.SET_NULL, null=True, blank=True, related_name="notifications"
     )
-    channel = models.CharField(max_length=10, choices=Channel.choices)
     recipient = models.CharField(max_length=254)
     subject = models.CharField(max_length=255, blank=True)
     message = models.TextField()
-    delivered = models.BooleanField(default=False, help_text="Accepted by the mail/SMS server.")
-    simulated = models.BooleanField(default=False, help_text="Saved in the dev inbox because email/SMS isn't set up.")
+    delivered = models.BooleanField(default=False, help_text="Accepted by the mail server.")
     error = models.CharField(max_length=500, blank=True)
     sent_at = models.DateTimeField(auto_now_add=True)
 
@@ -73,4 +67,4 @@ class SupplierNotification(models.Model):
         ordering = ["-sent_at", "-id"]
 
     def __str__(self):
-        return f"{self.get_channel_display()} to {self.recipient}"
+        return f"Email to {self.recipient}"

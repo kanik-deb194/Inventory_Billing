@@ -68,11 +68,19 @@ def _register_fonts():
             REGULAR, BOLD, TAKA_FONT = "StockSans", "StockSans-Bold", "StockSans"
         except Exception:  # a broken font file must never break a download
             pass
+    # StockTaka: only the ৳ sign, drawn as tall as the digits (the usual ৳ looks tiny next to numbers).
+    taka_file = finders.find("fonts/StockTaka.ttf")
+    if taka_file and REGULAR == "StockSans":
+        try:
+            pdfmetrics.registerFont(TTFont("StockTaka", taka_file))
+            TAKA_FONT = "StockTaka"
+        except Exception:
+            pass
 
 
 def taka():
-    """The currency sign as Paragraph markup (the bold font has no ৳, so it always uses the regular one)."""
-    if TAKA_FONT == "StockSans":
+    """The currency sign as Paragraph markup, in the StockTaka font (a ৳ as tall as the digits)."""
+    if TAKA_FONT in ("StockTaka", "StockSans"):
         return f'<font name="{TAKA_FONT}">{escape(settings.CURRENCY)}</font>'
     return "Tk "
 

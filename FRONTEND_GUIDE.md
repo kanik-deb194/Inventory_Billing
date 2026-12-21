@@ -87,7 +87,11 @@ handler500 = "apps.core.views.error_500"
 | reorders | `reorder_list`, `notification_log` | | manager |
 | reorders | `reorder_detail`, `reorder_update_status`, `purchase_order_pdf` | `pk` | manager |
 | core | `export_data`, `import_template`, `import_data` (POST) | `kind` (`products`, `suppliers`, `categories`, `customers`, `invoices`, `reorders`, `low_stock`, `sales`) | see `apps/core/datasets.py` |
-| core | `dev_inbox` | | only while DEBUG is on and email/SMS isn't set up |
+| core | `terms`, `privacy`, `team` | | everyone (staff see them inside their portal layout) |
+| core | `notification_list`, `notification_feed` (JSON) | | manager, cashier |
+| core | `notification_open` (POST) | `pk` | the owner of that notification |
+| core | `notification_mark_all`, `notification_clear` (POST) | | manager, cashier |
+| accounts | `staff_approve`, `staff_reject`, `staff_confirm_email` (POST) | `pk` | manager |
 
 Protect every manager view on the **server** with your `@role_required("manager")` decorator or mixin
 (`apps/accounts/decorators.py`, `mixins.py`). Hiding links isn't enough.
@@ -106,6 +110,9 @@ Every page reads these variables, so return them from one function called `site`
 | `base_template` | shared pages choose the layout | `"layouts/manager_base.html"` for managers, `"layouts/cashier_base.html"` for cashiers |
 | `pending_reorder_count` | badge in the manager sidebar | number of pending reorders (managers only) |
 | `pending_approval_count` | "new" badge on Staff + dashboard banner | verified sign-ups waiting for approval |
+| `public_base` | Terms / Privacy / Team pages choose the layout | the portal layout for staff, `"layouts/public_base.html"` for visitors |
+| `show_bell` | header shows the bell (+ loads `bell.js`) | `True` for managers and cashiers |
+| `bell_unread`, `bell_items` | bell badge and the latest 8 notifications | number, queryset |
 
 Pages shared by both roles (products, product detail, invoices, customers, profile) use
 `{% extends base_template %}`. That's how cashiers get the phone layout and managers get the PC layout.
@@ -166,9 +173,12 @@ into JSON safely with `json_script`.
 - **InvoiceItem**: `invoice`, `product`, `product_name` (copy of the name at sale time), `unit_price`, `quantity`, `line_total`
 - **ReorderRequest**: `product`, `supplier`, `quantity`, `status` (`pending` / `sent` / `received` / `cancelled`),
   `auto_created`, `stock_at_request`, `created_at`, `notified_at`
-- **SupplierNotification**: `reorder` (FK), `supplier`, `channel` (`email` / `sms`), `recipient`, `subject`, `message`,
-  `delivered`, `simulated` (kept in the dev inbox), `error`, `sent_at`
-- **User** (extra): `avatar` (photo), `email_verified`, `phone_verified`, `is_verified`, `initials`, `role` (`manager` / `cashier` / `admin`)
+- **SupplierNotification** (one email to a supplier): `reorder` (FK), `supplier`, `recipient`, `subject`, `message`,
+  `delivered`, `error`, `sent_at`
+- **User** (extra): `avatar` (photo), `email_verified`, `is_verified`, `initials`, `role` (`manager` / `cashier` / `admin`)
+- **Notification** (bell): `user`, `kind` (`info` / `success` / `warning` / `danger`), `topic` (`signup`, `stock`,
+  `reorder`, `sale`, `account`, `general`), `title`, `body`, `url`, `created_at`, `read_at`, `is_unread`.
+  Create them with `apps/core/notify.py`: `notify(user, title=..., ...)`, `notify_managers(...)`, `notify_shop(...)`.
 - **Customer** (extra): `photo`, `initials`
 
 ---
@@ -201,12 +211,24 @@ When it's `received`, add `quantity` to the product's stock.
 - `partials/avatar.html` (`person`, `size`, optional `id`): photo or initials for staff and customers.
 - `partials/excel_tools.html` (`kind`, `title`, `can_import`): Export / Import Excel buttons + import dialog.
 - `partials/pdf_button.html` (`href`, `label`, `css`): a download link for a server-made PDF.
-- `reorders/_delivery_badge.html` (`n`): Delivered / Failed / Dev inbox only.
+- `reorders/_delivery_badge.html` (`n`): Delivered / Not sent / Sending.
+- `partials/academic_notice.html`: the "university project" notice (in `base.html`; `notice.js`).
+- `partials/bell_items.html`, `partials/bell_icon.html`: the bell list (also returned by `notification_feed`).
+- `layouts/public_base.html`, `core/_legal_layout.html`: layouts for the public pages.
+- Template filter `{% load stockease %}{{ date|ago }}` gives "just now" / "5 minutes ago".
 
 **JavaScript added or changed**
 - `main.js`: back-button trail in `sessionStorage`, `<dialog>` open/close (`data-open-dialog`, `data-close-dialog`),
   image preview for any `[data-image-input]` (`data-preview` = id of the preview element).
-- `verify.js`: polls `accounts:verify_status` every 4 s and moves on with `location.replace()`.
+- `verify.js`: polls `accounts:verify_status` every 4 s and moves on with `location.replace()`; resend cool-down.
+- `notice.js`: shows the project notice once per browser (`localStorage` key `stockease-academic-notice-v1`);
+  any `[data-open-notice]` element opens it again.
+- `bell.js`: polls `core:notification_feed` every 30 s, refreshes the list when the bell opens, "Mark all read" via fetch.
+- `legal.js`: highlights the current section in the Terms / Privacy "On this page" list.
+
+**The ৳ sign**: `static/fonts/StockTaka.ttf` holds only ৳, drawn as tall as the digits. It is the first font
+in `tailwind.config.js` (`@font-face` with `unicode-range: U+09F3` in `static/src/input.css`), so every
+`{{ CURRENCY }}` on every page is the bigger sign automatically. PDFs use the same font (`apps/core/pdf.py`).
 - `reports-charts.js`: `data-chart="area"` (SVG line/area with tooltips) and `data-chart="bar"` (bars with tooltips).
 - `messages.js`: every toast hides itself (success/info 4.5 s, warning 7 s, error 8 s; hover pauses).
 - `effects.js`: cursor effect (`#cursor-fx` in `base.html`).

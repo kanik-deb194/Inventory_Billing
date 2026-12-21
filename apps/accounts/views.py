@@ -13,6 +13,8 @@ from django.utils.http import urlsafe_base64_decode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.core.notify import notify
+
 from . import verification
 from .decorators import manager_required
 from .forms import (
@@ -28,10 +30,6 @@ REMEMBER_SALT = "stockease.remember-username"
 def shop_staff():
     """Managers and cashiers only. The site admin (Django superuser) is never shown in the shop."""
     return User.objects.exclude(role=User.Role.ADMIN).exclude(is_superuser=True)
-
-
-def dev_inbox_available():
-    return settings.DEBUG and not (settings.EMAIL_CONFIGURED and settings.SMS_CONFIGURED)
 
 
 # ---------------------------------------------------------------------------
@@ -73,7 +71,7 @@ class StaffLoginView(auth_views.LoginView):
     def form_invalid(self, form):
         codes = {e.code for e in form.non_field_errors().as_data()}
         if "unverified" in codes:
-            messages.warning(self.request, "Verify your email and phone to finish signing up.")
+            messages.warning(self.request, "Verify your email address to finish signing up.")
         elif "admin" in codes:
             messages.info(self.request, "The site admin signs in on the Admin Page.")
         elif "pending" in codes:
@@ -105,23 +103,22 @@ def signup(request):
     if request.method == "POST":
         if form.is_valid():
             user = form.save()
-            verification.send_verification_email(request, user)
-            ok, _error = verification.send_phone_code(user)
-            messages.success(request, f"Thanks, {user.first_name}! Now confirm your email and phone number.")
-            if not ok:
-                messages.warning(request, "We couldn't send the SMS code right now. Tap “Send a new code” to try again.")
+            ok, error = verification.send_verification_email(request, user)
+            if ok:
+                messages.success(request, f"Thanks, {user.first_name}! We emailed a verification link to {user.email}.")
+            else:
+                messages.warning(request, f"Your account was created, but the email could not be sent: {error}")
             return redirect(verification.verify_page_url(user))
         messages.error(request, "Please fix the errors below.")
     return render(request, "accounts/signup.html", {"form": form})
 
 
 # ---------------------------------------------------------------------------
-# Sign-up verification (email link + SMS code)
+# Sign-up verification (email link)
 # ---------------------------------------------------------------------------
-def _verify_state(user, token):
+def _verify_state(user):
     return {
         "email_verified": user.email_verified,
-        "phone_verified": user.phone_verified,
         "done": user.is_verified,
         "next": reverse("accounts:verify_done") if user.is_verified else "",
         "resend_in": verification.seconds_until_resend(user),
@@ -138,41 +135,25 @@ def verify(request, token):
     if user.is_verified:
         return redirect("accounts:verify_done")
 
-    code_error = ""
     if request.method == "POST":
-        action = request.POST.get("action")
-        if action == "code" and not user.phone_verified:
-            ok, text = verification.check_phone_code(user, request.POST.get("code", ""))
-            if ok:
-                messages.success(request, text)
-                verification.notify_managers_if_ready(request, user)
-                return redirect(request.path if not user.is_verified else reverse("accounts:verify_done"))
-            code_error = text
-            messages.error(request, text)
-        elif action == "resend_sms" and not user.phone_verified:
+        if request.POST.get("action") == "resend_email":
             wait = verification.seconds_until_resend(user)
             if wait:
-                messages.warning(request, f"Please wait {wait} seconds before asking for another code.")
+                messages.warning(request, f"Please wait {wait} seconds before asking for another link.")
             else:
-                ok, error = verification.send_phone_code(user)
+                ok, error = verification.send_verification_email(request, user)
                 if ok:
-                    messages.success(request, f"A new code was sent to {user.phone}.")
+                    messages.success(request, f"A new verification link was sent to {user.email}.")
                 else:
-                    messages.error(request, "The SMS could not be sent. Check the number or try again later.")
-            return redirect(request.path)
-        elif action == "resend_email" and not user.email_verified:
-            verification.send_verification_email(request, user)
-            messages.success(request, f"A new verification link was sent to {user.email}.")
-            return redirect(request.path)
-        else:
-            return redirect(request.path)
+                    messages.error(request, f"The email could not be sent: {error}")
+        return redirect(request.path)
 
     context = {
         "member": user,
         "token": token,
-        "state": _verify_state(user, token),
-        "code_error": code_error,
-        "dev_inbox": dev_inbox_available(),
+        "state": _verify_state(user),
+        "email_ready": settings.EMAIL_CONFIGURED,
+        "email_domain": user.email.rsplit("@", 1)[-1].lower(),
     }
     return render(request, "accounts/verify.html", context)
 
@@ -184,7 +165,7 @@ def verify_status(request, token):
     user = verification.user_from_page_token(token)
     if user is None:
         return JsonResponse({"done": True, "next": reverse("accounts:login")})
-    return JsonResponse(_verify_state(user, token))
+    return JsonResponse(_verify_state(user))
 
 
 @never_cache
@@ -198,18 +179,12 @@ def verify_email(request, uidb64, token):
         user = None
     if user is not None and user.email_verified:
         messages.info(request, "Your email is already verified.")
-        if user.is_approved:
-            return redirect("accounts:login")
-        return redirect(verification.verify_page_url(user) if not user.phone_verified else reverse("accounts:verify_done"))
+        return redirect("accounts:login" if user.is_approved else "accounts:verify_done")
     if user is None or not verification.email_token_generator.check_token(user, token):
         messages.error(request, "This verification link is invalid or has expired. Log in to get a new one.")
         return redirect("accounts:login")
-    user.email_verified = True
-    user.save(update_fields=["email_verified"])
+    verification.mark_email_verified(request, user)
     messages.success(request, "Your email address is verified.")
-    verification.notify_managers_if_ready(request, user)
-    if not user.phone_verified:
-        return redirect(verification.verify_page_url(user))
     return redirect("accounts:verify_done")
 
 
@@ -219,7 +194,7 @@ def verify_done(request):
 
 
 # ---------------------------------------------------------------------------
-# Password reset (email is printed in the terminal) and password change
+# Password reset (branded email) and password change
 # ---------------------------------------------------------------------------
 class PasswordResetView(auth_views.PasswordResetView):
     form_class = EmailOrUsernameResetForm
@@ -228,14 +203,15 @@ class PasswordResetView(auth_views.PasswordResetView):
     subject_template_name = "accounts/password_reset_subject.txt"
     success_url = reverse_lazy("accounts:password_reset_done")
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        if form.send_error:
+            messages.warning(self.request, f"We couldn't send the email right now. {form.send_error}")
+        return response
+
 
 class PasswordResetDoneView(auth_views.PasswordResetDoneView):
     template_name = "accounts/password_reset_done.html"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["dev_inbox"] = settings.DEBUG and not settings.EMAIL_CONFIGURED
-        return context
 
 
 class PasswordResetConfirmView(auth_views.PasswordResetConfirmView):
@@ -252,8 +228,14 @@ class PasswordChangeView(auth_views.PasswordChangeView):
     success_url = reverse_lazy("accounts:profile")
 
     def form_valid(self, form):
+        response = super().form_valid(form)
         messages.success(self.request, "Your password was changed.")
-        return super().form_valid(form)
+        notify(
+            self.request.user, title="Your password was changed",
+            body="If this wasn't you, tell a manager right away.",
+            url=reverse("accounts:profile"), topic="account", kind="info",
+        )
+        return response
 
 
 # ---------------------------------------------------------------------------
@@ -296,15 +278,33 @@ def staff_list(request):
 def staff_approve(request, pk):
     member = get_object_or_404(shop_staff(), pk=pk, is_approved=False)
     if not member.is_verified:
-        messages.error(request, f"“{member.username}” hasn't verified their email and phone yet, so they can't be approved.")
+        messages.error(request, f"“{member.username}” hasn't verified their email yet, so they can't be approved.")
         return redirect("accounts:staff_list")
     member.is_approved = True
     member.is_active = True
     member.approved_by = request.user
     member.approved_at = timezone.now()
     member.save(update_fields=["is_approved", "is_active", "approved_by", "approved_at"])
+    notify(
+        member, title=f"Welcome to {settings.SITE_NAME}, {member.first_name or member.username}!",
+        body=f"Your account was approved by {request.user.get_full_name() or request.user.username}. You can start selling now.",
+        url=reverse("core:cashier_dashboard" if member.is_cashier else "core:manager_dashboard"),
+        topic="account", kind="success",
+    )
     messages.success(request, f"“{member.username}” was approved and can now log in.")
     return redirect("accounts:staff_list")
+
+
+@manager_required
+@require_POST
+def staff_confirm_email(request, pk):
+    """Fallback when the verification email can't reach someone: the manager vouches for the address."""
+    member = get_object_or_404(shop_staff(), pk=pk, is_approved=False)
+    if not member.email_verified:
+        member.email_verified = True
+        member.save(update_fields=["email_verified"])
+    messages.success(request, f"The email of “{member.username}” is now confirmed. You can approve the account.")
+    return redirect(reverse("accounts:staff_list") + "#pending")
 
 
 @manager_required

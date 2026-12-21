@@ -5,7 +5,7 @@
 {% block content %}
 <div class="mb-7">
   <h1 class="text-2xl">Create your account</h1>
-  <p class="text-sm text-moss mt-1">New accounts are <strong>cashiers</strong>. You'll confirm your email (link) and mobile number (SMS code), then a manager approves you.</p>
+  <p class="text-sm text-moss mt-1">New accounts are <strong>cashiers</strong>. You'll confirm your email by clicking a link we send you, then a manager approves you.</p>
 </div>
 <form method="post" action="{% url 'accounts:signup' %}" class="neu-form" novalidate data-validate>
   {% csrf_token %}

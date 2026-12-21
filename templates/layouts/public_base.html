@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% comment %}
+  Public pages (Terms, Privacy, Team) for visitors who are not logged in.
+  Logged-in staff see the same pages inside their own portal layout (see `public_base`
+  in apps/core/context_processors.py).
+{% endcomment %}
+{% block body_class %}public-area{% endblock %}
+{% block layout %}
+<main id="main" class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 lg:py-8">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-6 animate-fade-up">
+    <div class="flex items-center gap-3 min-w-0">
+      {% block back_button %}{% url 'core:home' as home_url %}{% include "partials/back_button.html" with fallback=home_url %}{% endblock %}
+      <div class="min-w-0">
+        <h1 class="truncate">{% block page_title %}{% endblock %}</h1>
+        {% block page_subtitle %}{% endblock %}
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">{% block page_actions %}{% endblock %}</div>
+  </div>
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

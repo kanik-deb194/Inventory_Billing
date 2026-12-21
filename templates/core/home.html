@@ -6,7 +6,7 @@
 <!-- Hero -->
 <section class="relative grid lg:grid-cols-2 gap-10 lg:gap-16 items-center py-6 lg:py-16">
   <div class="animate-fade-up">
-    <span class="badge-ok px-3 py-1 mb-5"><span class="h-2 w-2 rounded-full bg-moss animate-pulse"></span> Simple shop system</span>
+    <button type="button" class="academic-ribbon mb-5 hover:text-forest transition-colors" data-open-notice title="About this project"><span class="dot"></span>University project · CSE 4165 · UIU</button>
     <h1 class="hero-title text-4xl sm:text-5xl lg:text-6xl mb-5">
       Track stock.<br>Make invoices.<br><span class="text-gradient">Never forget to restock.</span>
     </h1>
@@ -79,8 +79,29 @@
       <ol class="grid sm:grid-cols-3 gap-4">
         <li class="neu-inset flex sm:flex-col gap-3" data-reveal><span class="step-num">1</span><div><p class="font-bold">A sale lowers stock</p><p class="text-sm text-moss">The invoice reduces stock in one safe step.</p></div></li>
         <li class="neu-inset flex sm:flex-col gap-3" data-reveal><span class="step-num">2</span><div><p class="font-bold">A request is created</p><p class="text-sm text-moss">Only one open request per product, never duplicates.</p></div></li>
-        <li class="neu-inset flex sm:flex-col gap-3" data-reveal><span class="step-num">3</span><div><p class="font-bold">Supplier is notified</p><p class="text-sm text-moss">By email or SMS, and logged for managers.</p></div></li>
+        <li class="neu-inset flex sm:flex-col gap-3" data-reveal><span class="step-num">3</span><div><p class="font-bold">Supplier is notified</p><p class="text-sm text-moss">A personalised email with a purchase-order PDF, logged for managers.</p></div></li>
       </ol>
+    </div>
+  </div>
+</section>
+
+<!-- The team -->
+<section class="py-10">
+  <div class="neu-card p-6 sm:p-10" data-reveal>
+    <div class="grid lg:grid-cols-[1.1fr_1fr] gap-8 items-center">
+      <div>
+        <span class="academic-ribbon mb-4"><span class="dot"></span>Academic project</span>
+        <h2 class="text-3xl mb-3">Made by UIU Team Alpha Trinity</h2>
+        <p class="text-moss">StockEase is our project for <strong class="text-forest">CSE 4165 · Web Programming</strong> at United International University. It shows how a real shop system works, but nothing here is for sale.</p>
+        <a href="{% url 'core:team' %}" class="neu-btn-primary mt-6">Meet the team
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+      </div>
+      <a href="{% url 'core:team' %}" class="flex justify-center lg:justify-end -space-x-5 sm:-space-x-6 group" aria-label="Meet the team">
+        {% for m in team_members %}
+          <img src="{% static m.photo %}" alt="{{ m.name }}" width="120" height="150" loading="lazy" class="h-24 w-24 sm:h-32 sm:w-32 rounded-full object-cover object-top ring-4 ring-cream shadow-neu transition-transform duration-500 group-hover:translate-x-0 hover:!-translate-y-2 hover:scale-105" style="transition-delay: {{ forloop.counter0 }}0ms">
+        {% endfor %}
+      </a>
     </div>
   </div>
 </section>
