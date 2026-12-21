@@ -10,7 +10,7 @@
   <section class="neu-card p-4 md:p-6 lg:col-span-2">
     <h2 class="text-lg mb-4">Items</h2>
     <div class="neu-table-wrap">
-      <table class="neu-table">
+      <table class="neu-table rows-stagger">
         <thead><tr><th>Product</th><th class="text-right">Price</th><th class="text-right">Qty</th><th class="text-right">Total</th></tr></thead>
         <tbody>
         {% for item in invoice.items.all %}
@@ -29,10 +29,10 @@
     <div class="neu-card p-4 md:p-6">
       <h2 class="text-lg mb-4">Summary</h2>
       <dl class="flex flex-col gap-2 text-sm">
-        <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}{{ invoice.subtotal|floatformat:2 }}</dd></div>
-        <div class="flex justify-between"><dt>Discount</dt><dd class="tabular-nums">−{{ CURRENCY|default:"৳" }}{{ invoice.discount|floatformat:2 }}</dd></div>
+        <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.subtotal|floatformat:2 }}" data-decimals="2">{{ invoice.subtotal|floatformat:2 }}</span></dd></div>
+        <div class="flex justify-between"><dt>Discount</dt><dd class="tabular-nums">−{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.discount|floatformat:2 }}" data-decimals="2">{{ invoice.discount|floatformat:2 }}</span></dd></div>
         <div class="neu-divider my-2"></div>
-        <div class="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}{{ invoice.total|floatformat:2 }}</dd></div>
+        <div class="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.total|floatformat:2 }}" data-decimals="2">{{ invoice.total|floatformat:2 }}</span></dd></div>
       </dl>
     </div>
     <div class="neu-card p-4 md:p-6">
@@ -45,5 +45,16 @@
       </dl>
     </div>
   </aside>
+</div>
+
+<!-- Shown once, right after the invoice is created (effects.js looks for the success message) -->
+<div class="pay-success" data-pay-success="{{ invoice.number }}" role="status" aria-live="polite" hidden>
+  <div class="pay-success-card">
+    <span class="pay-check-ring">
+      <svg class="pay-check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg>
+    </span>
+    <p class="text-xl font-extrabold font-display">Invoice saved</p>
+    <p class="text-sm text-moss">{{ invoice.number }} · {{ CURRENCY|default:"৳" }}{{ invoice.total|floatformat:2 }}</p>
+  </div>
 </div>
 {% endblock %}

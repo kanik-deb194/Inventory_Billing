@@ -66,7 +66,7 @@ def friendly_email_error(exc):
         return f"The mail server returned an error: {exc}"[:300]
     if isinstance(exc, (socket.gaierror, socket.timeout, TimeoutError, ConnectionError, OSError)):
         return "Could not reach the mail server. Check the internet connection and try again."
-    return "The email could not be sent. Please try again in a minute."
+    return f"The email could not be sent ({exc.__class__.__name__}). Please try again in a minute."
 
 
 def _html_of(message):

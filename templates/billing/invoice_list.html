@@ -20,7 +20,7 @@
 
   <!-- PC: table -->
   <div class="neu-table-wrap hidden md:block">
-    <table class="neu-table">
+    <table class="neu-table rows-stagger">
       <thead><tr><th>Invoice</th><th>Customer</th><th>Cashier</th><th>Date</th><th class="text-right">Items</th><th class="text-right">Total</th><th></th></tr></thead>
       <tbody>
       {% for invoice in page_obj %}
@@ -44,7 +44,7 @@
   </div>
 
   <!-- Phone: cards -->
-  <ul class="md:hidden flex flex-col gap-3">
+  <ul class="md:hidden flex flex-col gap-3 list-stagger">
   {% for invoice in page_obj %}
     <li><a href="{% url 'billing:invoice_detail' invoice.pk %}" class="neu-inset p-3 flex items-center justify-between gap-3">
       <div class="min-w-0"><p class="font-semibold">{{ invoice.number }}</p><p class="text-xs text-moss truncate">{{ invoice.customer.name|default:"Walk-in customer" }} · {{ invoice.created_at|date:"d M, H:i" }}</p></div>

@@ -5,7 +5,7 @@
 {% block content %}
 <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
   {% for category in categories %}
-  <article class="neu-card flex flex-col">
+  <article class="neu-card card-hover flex flex-col">
     <div class="flex items-start justify-between gap-3 mb-2">
       <h3>{{ category.name }}</h3>
       <span class="badge-muted">{{ category.product_count|default:0 }} product{{ category.product_count|default:0|pluralize }}</span>

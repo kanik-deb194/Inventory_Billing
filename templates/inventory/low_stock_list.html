@@ -7,14 +7,14 @@
 {% block content %}
 <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
 {% for product in products %}
-  <article class="neu-card flex gap-4">
+  <article class="neu-card card-hover flex gap-4">
     <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/placeholder-product.svg' %}{% endif %}" alt="{{ product.name }}" class="product-thumb h-16 w-16" width="64" height="64" loading="lazy">
     <div class="flex-1 min-w-0">
       <a href="{% url 'inventory:product_detail' product.pk %}" class="font-semibold block truncate hover:text-moss">{{ product.name }}</a>
       <p class="text-xs text-moss mb-2">{{ product.supplier.name|default:"No supplier" }}</p>
-      <div class="bar-track mb-2"><div class="bar-fill" data-bar-value="{{ product.quantity }}" data-bar-max="{{ product.reorder_level }}" style="width:0"></div></div>
+      <div class="bar-track stock-bar mb-2"><div class="bar-fill" data-bar-value="{{ product.quantity }}" data-bar-max="{{ product.reorder_level }}" style="width:0"></div></div>
       <div class="flex items-center justify-between text-sm">
-        <span class="{% if product.quantity == 0 %}badge-out{% else %}badge-low{% endif %}">{{ product.quantity }} / {{ product.reorder_level }}</span>
+        <span class="{% if product.quantity == 0 %}badge-out{% else %}badge-low{% endif %} stock-alert"><span class="tabular-nums" data-count="{{ product.quantity }}">{{ product.quantity }}</span> / {{ product.reorder_level }}</span>
         {% if product.has_open_reorder %}<span class="text-xs text-moss">Reorder pending</span>{% endif %}
       </div>
     </div>

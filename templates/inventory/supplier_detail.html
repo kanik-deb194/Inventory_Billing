@@ -17,7 +17,7 @@
   <section class="neu-card xl:col-span-2">
     <h2 class="mb-4">Products from this supplier</h2>
     <div class="neu-table-wrap">
-      <table class="neu-table">
+      <table class="neu-table rows-stagger">
         <thead><tr><th>Product</th><th class="text-right">Stock</th><th class="text-right">Reorder at</th></tr></thead>
         <tbody>
         {% for product in products %}
@@ -25,7 +25,7 @@
             <td><a href="{% url 'inventory:product_detail' product.pk %}" class="flex items-center gap-3 hover:text-moss">
               <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/placeholder-product.svg' %}{% endif %}" alt="{{ product.name }}" class="product-thumb h-9 w-9" width="36" height="36" loading="lazy">
               <span class="font-semibold">{{ product.name }}</span></a></td>
-            <td class="text-right"><span class="{% if product.quantity == 0 %}badge-out{% elif product.quantity <= product.reorder_level %}badge-low{% else %}badge-ok{% endif %}">{{ product.quantity }}</span></td>
+            <td class="text-right"><span class="{% if product.quantity == 0 %}badge-out stock-alert{% elif product.quantity <= product.reorder_level %}badge-low stock-alert{% else %}badge-ok{% endif %} stock-pop">{{ product.quantity }}</span></td>
             <td class="text-right">{{ product.reorder_level }}</td>
           </tr>
         {% empty %}
@@ -35,7 +35,7 @@
       </table>
     </div>
     <h2 class="mt-8 mb-4">Reorder requests sent</h2>
-    <ul class="flex flex-col gap-3">
+    <ul class="flex flex-col gap-3 list-stagger">
       {% for r in reorder_requests %}
         <li><a href="{% url 'reorders:reorder_detail' r.pk %}" class="neu-inset p-3 flex items-center justify-between">
           <span><span class="font-semibold">{{ r.product.name }}</span> <span class="text-sm text-moss">· {{ r.quantity }} units · {{ r.created_at|date:"d M Y" }}</span></span>

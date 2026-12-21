@@ -274,7 +274,7 @@ EMAIL_TIMEOUT = 15
 EMAIL_CONFIGURED = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
-    "apps.core.mail.LoggingSMTPBackend" if EMAIL_CONFIGURED else "apps.core.mail.DevInboxBackend",
+    "apps.core.mail.LoggingSMTPBackend" if EMAIL_CONFIGURED else "apps.core.mail.NotConfiguredBackend",
 )
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", f"StockEase <{EMAIL_HOST_USER or 'no-reply@stockease.local'}>")
 SHOP_EMAIL = env("SHOP_EMAIL", EMAIL_HOST_USER or "orders@stockease.local")

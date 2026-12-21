@@ -3,7 +3,7 @@
  *
  *  1. Search products as you type (GET data-search-url?q=...)
  *  2. Add items to the cart, change quantity (never more than in stock), remove items
- *  3. Live subtotal / discount / total
+ *  3. Live subtotal / discount / total (numbers count to their new value and flash briefly)
  *  4. Before submitting, writes the cart to the hidden field "items_json":
  *        [{"product_id": 3, "quantity": 2, "name": "...", "price": "12.50", "stock": 10, "image": "..."}]
  *     The server must ONLY trust product_id + quantity, then re-read prices and stock from the database.
@@ -42,36 +42,88 @@
   function toCents(v) { return Math.round((parseFloat(v) || 0) * 100); }
   function money(cents) { return currency + (cents / 100).toFixed(2); }
 
+  /* ---------- animation helpers ---------- */
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var shown = {};            // last value each summary field showed, in cents
+  var lastUnits = 0;
+
+  /** Restart a one-off CSS animation class on an element. */
+  function replay(el, cls) {
+    if (!el || reduce) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;     // reflow so the animation starts again
+    el.classList.add(cls);
+    el.addEventListener("animationend", function done() { el.classList.remove(cls); el.removeEventListener("animationend", done); });
+  }
+
+  /** Count a money field from its old value to the new one, and flash it. */
+  function animateMoney(id, cents, prefix) {
+    var el = document.getElementById(id);
+    var from = shown[id];
+    shown[id] = cents;
+    if (from === undefined || from === cents || reduce) { el.textContent = prefix + money(cents); return; }
+    el.classList.toggle("is-down", cents < from);
+    replay(el, "value-flash");
+    var start = performance.now(), dur = 420;
+    cancelAnimationFrame(el._frame);
+    (function step(now) {
+      var p = Math.min(1, (now - start) / dur);
+      el.textContent = prefix + money(Math.round(from + (cents - from) * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) el._frame = requestAnimationFrame(step);
+    })(start);
+  }
+
   /* ---------- rendering ---------- */
+  var nodes = new Map();     // product_id -> <li> already on screen
+
   function render() {
-    cartList.innerHTML = "";
     var subtotal = 0, units = 0;
-    cart.forEach(function (item) {
-      var node = tpl.content.firstElementChild.cloneNode(true);
-      node.dataset.id = item.id;
-      var img = node.querySelector("[data-item-image]");
-      img.src = item.image || placeholder;
-      img.alt = item.name;
-      node.querySelector("[data-item-name]").textContent = item.name;
+    nodes.forEach(function (node, id) {           // removed items slide out, then leave the DOM
+      if (cart.has(id)) return;
+      nodes.delete(id);
+      node.removeAttribute("data-cart-item");
+      if (reduce) { node.remove(); return; }
+      node.classList.remove("cart-item-enter");
+      node.classList.add("cart-item-leave");
+      setTimeout(function () { node.remove(); }, 300);
+    });
+    cart.forEach(function (item, id) {
+      var node = nodes.get(id), isNew = !node;
+      if (isNew) {
+        node = tpl.content.firstElementChild.cloneNode(true);
+        node.dataset.id = item.id;
+        var img = node.querySelector("[data-item-image]");
+        img.src = item.image || placeholder;
+        img.alt = item.name;
+        node.querySelector("[data-item-name]").textContent = item.name;
+        node.querySelector("[data-item-stock]").textContent = item.stock;
+        if (!reduce) node.classList.add("cart-item-enter");
+        cartList.appendChild(node);
+        nodes.set(id, node);
+      }
       node.querySelector("[data-item-price]").textContent = money(item.price);
-      node.querySelector("[data-item-stock]").textContent = item.stock;
       var qty = node.querySelector("[data-item-qty]");
+      var changed = !isNew && String(item.qty) !== node.dataset.qty;
       qty.value = item.qty;
       qty.max = item.stock;
+      node.dataset.qty = item.qty;
       node.querySelector("[data-qty-inc]").disabled = item.qty >= item.stock;
-      node.querySelector("[data-item-total]").textContent = money(item.price * item.qty);
-      cartList.appendChild(node);
+      var total = node.querySelector("[data-item-total]");
+      total.textContent = money(item.price * item.qty);
+      if (changed) { replay(qty, "qty-pop"); replay(total, "value-flash"); }
       subtotal += item.price * item.qty;
       units += item.qty;
     });
 
     var discount = Math.min(Math.max(toCents(discountInput ? discountInput.value : 0), 0), subtotal);
-    document.getElementById("summary-subtotal").textContent = money(subtotal);
-    document.getElementById("summary-discount").textContent = "−" + money(discount);
-    document.getElementById("summary-total").textContent = money(subtotal - discount);
+    animateMoney("summary-subtotal", subtotal, "");
+    animateMoney("summary-discount", discount, "−");
+    animateMoney("summary-total", subtotal - discount, "");
 
     cartEmpty.classList.toggle("hidden", cart.size > 0);
     itemCount.textContent = units + (units === 1 ? " item" : " items");
+    if (units > lastUnits) replay(itemCount, "badge-bounce");
+    lastUnits = units;
     submitBtn.disabled = cart.size === 0;
     if (discountInput) discountInput.classList.toggle("is-invalid", toCents(discountInput.value) > subtotal);
     sync();
@@ -118,8 +170,9 @@
     else if (e.target.closest("[data-item-remove]")) { cart.delete(id); render(); }
   });
   cartList.addEventListener("change", function (e) {
-    if (!e.target.matches("[data-item-qty]")) return;
-    setQty(e.target.closest("[data-cart-item]").dataset.id, e.target.value);
+    var row = e.target.closest("[data-cart-item]");
+    if (!e.target.matches("[data-item-qty]") || !row) return;   // an item that is sliding out is ignored
+    setQty(row.dataset.id, e.target.value);
   });
   if (discountInput) discountInput.addEventListener("input", render);
 

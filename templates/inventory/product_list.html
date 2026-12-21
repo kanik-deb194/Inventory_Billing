@@ -33,7 +33,7 @@
 
 <div class="neu-card p-4 md:p-6">
   <div class="neu-table-wrap">
-    <table class="neu-table" id="product-table">
+    <table class="neu-table rows-stagger" id="product-table">
       <thead><tr><th>Product</th><th class="hidden md:table-cell">Category</th><th class="hidden lg:table-cell">Supplier</th><th class="text-right">Price</th><th class="text-right">Stock</th>{% if user.role == "manager" %}<th class="text-right">Actions</th>{% endif %}</tr></thead>
       <tbody>
       {% for product in page_obj %}
@@ -48,9 +48,9 @@
           <td class="hidden lg:table-cell">{{ product.supplier.name|default:"—" }}</td>
           <td class="text-right tabular-nums">{{ CURRENCY|default:"৳" }}{{ product.price|floatformat:2 }}</td>
           <td class="text-right">
-            {% if product.quantity == 0 %}<span class="badge-out">Out</span>
-            {% elif product.quantity <= product.reorder_level %}<span class="badge-low">{{ product.quantity }}</span>
-            {% else %}<span class="badge-ok">{{ product.quantity }}</span>{% endif %}
+            {% if product.quantity == 0 %}<span class="badge-out stock-pop stock-alert">Out</span>
+            {% elif product.quantity <= product.reorder_level %}<span class="badge-low stock-pop stock-alert">{{ product.quantity }}</span>
+            {% else %}<span class="badge-ok stock-pop">{{ product.quantity }}</span>{% endif %}
           </td>
           {% if user.role == "manager" %}
           <td class="text-right whitespace-nowrap">
@@ -64,7 +64,7 @@
       {% endfor %}
       </tbody>
     </table>
-    <p class="hidden text-center text-moss py-6" data-live-filter-empty>No products match your search on this page.</p>
+    <p class="hidden text-center text-moss py-6 animate-fade-up" data-live-filter-empty>No products match your search on this page.</p>
   </div>
   {% include "partials/pagination.html" %}
 </div>

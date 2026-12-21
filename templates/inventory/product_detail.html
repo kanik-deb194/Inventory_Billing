@@ -20,10 +20,10 @@
 
   <section class="lg:col-span-2 flex flex-col gap-6">
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <div class="stat-tile p-4"><span class="stat-label">In stock</span><span class="text-2xl font-extrabold {% if product.quantity <= product.reorder_level %}text-warning{% endif %}">{{ product.quantity }}</span></div>
-      <div class="stat-tile p-4"><span class="stat-label">Price</span><span class="text-2xl font-extrabold">{{ CURRENCY|default:"৳" }}{{ product.price|floatformat:2 }}</span></div>
-      <div class="stat-tile p-4"><span class="stat-label">Reorder at</span><span class="text-2xl font-extrabold">{{ product.reorder_level }}</span></div>
-      <div class="stat-tile p-4"><span class="stat-label">Reorder qty</span><span class="text-2xl font-extrabold">{{ product.reorder_quantity }}</span></div>
+      <div class="stat-tile card-hover p-4"><span class="stat-label">In stock</span><span class="text-2xl font-extrabold tabular-nums {% if product.quantity <= product.reorder_level %}text-warning{% endif %}" data-count="{{ product.quantity }}">{{ product.quantity }}</span></div>
+      <div class="stat-tile card-hover p-4"><span class="stat-label">Price</span><span class="text-2xl font-extrabold">{{ CURRENCY|default:"৳" }}{{ product.price|floatformat:2 }}</span></div>
+      <div class="stat-tile card-hover p-4"><span class="stat-label">Reorder at</span><span class="text-2xl font-extrabold tabular-nums" data-count="{{ product.reorder_level }}">{{ product.reorder_level }}</span></div>
+      <div class="stat-tile card-hover p-4"><span class="stat-label">Reorder qty</span><span class="text-2xl font-extrabold tabular-nums" data-count="{{ product.reorder_quantity }}">{{ product.reorder_quantity }}</span></div>
     </div>
 
     <div class="neu-card">
@@ -40,7 +40,7 @@
     <div class="neu-card">
       <div class="flex items-center justify-between mb-4"><h2>Reorder requests</h2></div>
       <div class="neu-table-wrap">
-        <table class="neu-table">
+        <table class="neu-table rows-stagger">
           <thead><tr><th>Date</th><th>Quantity</th><th>Status</th><th>Type</th><th></th></tr></thead>
           <tbody>
           {% for r in reorder_requests %}

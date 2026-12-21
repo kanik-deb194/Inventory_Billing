@@ -3,6 +3,7 @@
  *  - cursor effect: glowing dot, springy ring that grows over clickable things, comet trail, click burst
  *  - spotlight on cards, 3D tilt on [data-tilt], ripple on buttons
  *  - scroll-reveal for cards, count-up numbers for [data-count]
+ *  - check mark that draws itself after a new invoice is saved
  * Everything is switched off for people who prefer reduced motion,
  * and the mouse effects only run on devices with a real mouse.
  */
@@ -68,6 +69,23 @@
     btn.appendChild(span);
     setTimeout(function () { span.remove(); }, 650);
   });
+
+  /* ---------- Invoice saved: check mark (billing/invoice_detail.html) ----------
+   * Only right after the invoice was created, which is when its success message is on the page.
+   */
+  var paid = document.querySelector("[data-pay-success]");
+  var paidToast = document.querySelector(".toast-success");
+  if (paid && paidToast && !reduce && paidToast.textContent.indexOf(paid.getAttribute("data-pay-success")) !== -1) {
+    var closePaid = function () {
+      if (paid.hidden || paid.classList.contains("is-leaving")) return;
+      paid.classList.add("is-leaving");
+      setTimeout(function () { paid.hidden = true; paid.classList.remove("is-leaving"); }, 360);
+    };
+    paid.hidden = false;
+    paid.addEventListener("click", closePaid);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePaid(); });
+    setTimeout(closePaid, 1900);
+  }
 
   if (!finePointer || reduce) return;   // the rest needs a real mouse
 
