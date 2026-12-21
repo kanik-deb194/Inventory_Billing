@@ -68,13 +68,6 @@ exactly as it is stored: a salted PBKDF2-SHA256 hash.
 
 Fake email addresses never get past step 3, and fake numbers never get past step 4.
 
-## Real email and SMS (fill in `.env`)
-
-Out of the box nothing is really sent: every email and SMS is kept in the **dev inbox** at
-**http://127.0.0.1:8000/dev/inbox/** (only while `DEBUG` is on), so you can click the links and read
-the codes while testing. To send for real, copy `.env.example` to a new file named `.env` next to
-`manage.py`, fill in the parts below and restart the server.
-
 **Email (Gmail, free):**
 1. Use (or create) a Gmail account for the shop and turn on **2-Step Verification**.
 2. Open https://myaccount.google.com/apppasswords, create an app password named "StockEase" and copy the 16 letters.
@@ -85,20 +78,6 @@ the codes while testing. To send for real, copy `.env.example` to a new file nam
    ```
    Use the **app password**, not your normal Gmail password. Outlook, Brevo, Mailgun and others
    also work: set `EMAIL_HOST` and `EMAIL_PORT` too (see `.env.example`).
-
-**SMS (Twilio):**
-1. Create an account at https://www.twilio.com/try-twilio and get a Twilio phone number.
-2. Copy the **Account SID**, **Auth Token** and the number from the Twilio Console into `.env`:
-   ```
-   TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-   TWILIO_AUTH_TOKEN=your_auth_token
-   TWILIO_FROM_NUMBER=+15551234567
-   ```
-   A free trial can only text numbers you verified in Twilio; a paid account can text anyone.
-
-Email and SMS work independently: you can set up only email, and SMS stays in the dev inbox.
-Sending happens in the background, so pages stay fast. Every attempt is recorded (Admin Page →
-*Outbox messages*), and a wrong password or no internet never breaks a sale.
 
 **Reorder emails to suppliers** go to each supplier's own email address, so put **real addresses**
 on your suppliers (the demo ones end in `.example`, e.g. use your own address to test). Each email is
