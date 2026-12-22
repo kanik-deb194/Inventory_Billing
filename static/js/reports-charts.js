@@ -214,7 +214,7 @@
       hit.addEventListener("pointerleave", hide);
       holder.appendChild(chart);
 
-      if (!drawnOnce && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && line.getTotalLength) {
+      if (!drawnOnce && !window.prefersLessMotion() && line.getTotalLength) {
         drawnOnce = true;
         var len = line.getTotalLength();
         line.style.strokeDasharray = len; line.style.strokeDashoffset = len;

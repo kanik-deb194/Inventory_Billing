@@ -28,12 +28,12 @@
   <div class="relative perspective flex justify-center animate-fade-up" style="animation-delay:.15s">
     <div class="relative" data-tilt data-tilt-max="14">
       <div class="logo-plate p-6 sm:p-10 animate-float">
-        <img src="{% static 'images/logo-full.png' %}" alt="StockEase logo" width="460" height="243" class="w-[280px] sm:w-[440px] h-auto tilt-pop">
+        <img src="{% static 'images/logo-full.png' %}" alt="StockEase logo" width="460" height="243" class="w-[min(280px,68vw)] sm:w-[440px] lg:w-[360px] xl:w-[440px] h-auto tilt-pop">
       </div>
       <span class="floating-box h-14 w-14 -top-6 -left-6"></span>
       <span class="floating-box h-9 w-9 -bottom-4 left-10" style="animation-delay:-3s"></span>
-      <span class="floating-box h-10 w-10 top-8 -right-6" style="animation-delay:-5s"></span>
-      <div class="absolute -bottom-6 -right-4 sm:-right-10 neu-card-sm glass py-3 px-4 flex items-center gap-3 animate-float" style="animation-delay:-2s">
+      <span class="floating-box h-10 w-10 top-8 -right-2 xl:-right-6" style="animation-delay:-5s"></span>
+      <div class="absolute -bottom-6 right-0 xl:-right-10 neu-card-sm glass py-3 px-4 flex items-center gap-3 animate-float" style="animation-delay:-2s">
         <span class="h-9 w-9 rounded-full grid place-items-center shadow-glow" style="background-image:linear-gradient(135deg,rgb(var(--btn-from)),rgb(var(--btn-to)));color:rgb(var(--c-ink))">&#10003;</span>
         <div class="text-left"><p class="text-xs text-moss">Auto-reorder</p><p class="text-sm font-bold">Supplier notified</p></div>
       </div>

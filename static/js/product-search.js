@@ -6,7 +6,7 @@
  */
 (function () {
   "use strict";
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = window.prefersLessMotion();
   var FADE_MS = 160;
 
   document.querySelectorAll("[data-live-filter]").forEach(function (input) {

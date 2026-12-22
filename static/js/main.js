@@ -55,7 +55,7 @@
       html.classList.toggle("dark", dark);
       try { localStorage.setItem("stockease-theme", dark ? "dark" : "light"); } catch (e) { /* ignore */ }
     };
-    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var reduce = window.prefersLessMotion();
     if (document.startViewTransition && origin && !reduce) {
       var r = origin.getBoundingClientRect();
       var x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -70,6 +70,30 @@
   }
   document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
     btn.addEventListener("click", function () { setTheme(!html.classList.contains("dark"), btn); });
+  });
+
+  /* ---------- Animations on / off ---------- */
+  function setMotion(on) {
+    try { localStorage.setItem("stockease-motion", on ? "on" : "off"); } catch (e) { /* ignore */ }
+    location.replace(location.href.split("#")[0]);   // reload so every effect starts with the new setting
+  }
+  var motionBtns = document.querySelectorAll("[data-motion-toggle]");
+  motionBtns.forEach(function (btn) {
+    var on = !window.prefersLessMotion();
+    btn.setAttribute("aria-pressed", String(on));
+    btn.title = on ? "Animations are on (click to turn off)" : "Animations are off (click to turn on)";
+    btn.setAttribute("aria-label", btn.title);
+    btn.classList.toggle("is-off", !on);
+    btn.addEventListener("click", function () { setMotion(!on); });
+  });
+  // Tell people once why nothing moves: their device asks for less motion.
+  window.addEventListener("load", function () {
+    try {
+      if (!motionBtns.length || !window.prefersLessMotion() || localStorage.getItem("stockease-motion") || localStorage.getItem("stockease-motion-hint")) return;
+      if (!window.showToast) return;
+      localStorage.setItem("stockease-motion-hint", "1");
+      window.showToast("Your device has animations turned off. Use the sparkle button at the top to turn them on here.", "warning");
+    } catch (e) { /* ignore */ }
   });
 
   /* ---------- Header dropdown ---------- */
@@ -287,14 +311,27 @@
     });
   });
 
-  /* ---------- Progress bars ---------- */
-  requestAnimationFrame(function () {
-    document.querySelectorAll("[data-bar-value]").forEach(function (b) {
-      var v = parseFloat(b.dataset.barValue) || 0;
-      var max = parseFloat(b.dataset.barMax) || 0;
-      b.style.width = (max > 0 ? Math.min(100, Math.max(4, (v / max) * 100)) : 0) + "%";
-    });
-  });
+  /* ---------- Progress bars ----------
+   * Each bar grows when it scrolls into view (and its card has started to fade in), so the fill is seen.
+   */
+  function fillBar(b) {
+    var v = parseFloat(b.dataset.barValue) || 0;
+    var max = parseFloat(b.dataset.barMax) || 0;
+    b.style.width = (max > 0 ? Math.min(100, Math.max(4, (v / max) * 100)) : 0) + "%";
+  }
+  var bars = document.querySelectorAll("[data-bar-value]");
+  if ("IntersectionObserver" in window) {
+    var barObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        barObserver.unobserve(entry.target);
+        setTimeout(function () { fillBar(entry.target); }, 150);
+      });
+    }, { threshold: 0.2 });
+    bars.forEach(function (b) { barObserver.observe(b); });
+  } else {
+    requestAnimationFrame(function () { bars.forEach(fillBar); });
+  }
 
   /* ---------- Keyboard shortcuts ---------- */
   document.addEventListener("keydown", function (e) {

@@ -1,5 +1,6 @@
 /**
  * effects.js — the "wow" layer. Pure decoration: if it fails, the app still works.
+ *  - soft background light that follows the mouse
  *  - cursor effect: glowing dot, springy ring that grows over clickable things, comet trail, click burst
  *  - spotlight on cards, 3D tilt on [data-tilt], ripple on buttons
  *  - scroll-reveal for cards, count-up numbers for [data-count]
@@ -10,7 +11,7 @@
 (function () {
   "use strict";
   var html = document.documentElement;
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = window.prefersLessMotion();
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   /* ---------- Count-up numbers ---------- */
@@ -43,7 +44,15 @@
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         var el = entry.target;
-        if (el.hasAttribute("data-reveal")) el.classList.add("is-visible");
+        if (el.hasAttribute("data-reveal")) {
+          el.classList.add("is-visible");
+          // Once it has faded in, drop the reveal styles so the card's own hover lift and shadow work again.
+          setTimeout(function () {
+            el.removeAttribute("data-reveal");
+            el.classList.remove("is-visible");
+            el.style.transitionDelay = "";
+          }, 650 + (parseFloat(el.style.transitionDelay) || 0));
+        }
         if (el.hasAttribute("data-count") && !el.dataset.counted) { el.dataset.counted = "1"; countUp(el); }
         io.unobserve(el);
       });
@@ -85,6 +94,38 @@
     paid.addEventListener("click", closePaid);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePaid(); });
     setTimeout(closePaid, 1900);
+  }
+
+  /* ---------- Background light that follows the mouse or finger ----------
+   * A soft glow behind the page (under the cards), eased so it trails the cursor a little.
+   * Moved with transform only, and the loop stops when the light catches up.
+   */
+  var light = document.createElement("div");
+  light.className = "cursor-light";
+  light.setAttribute("aria-hidden", "true");
+  var aurora = document.querySelector(".aurora");      // after the background blobs, so it shines over them
+  if (aurora) aurora.insertAdjacentElement("afterend", light); else document.body.insertBefore(light, document.body.firstChild);
+  var lx = innerWidth / 2, ly = innerHeight / 3, ltx = lx, lty = ly, lightRunning = false;
+  var moveLight = function () {
+    lx += (ltx - lx) * 0.12; ly += (lty - ly) * 0.12;
+    light.style.transform = "translate3d(" + lx.toFixed(1) + "px," + ly.toFixed(1) + "px,0)";
+    if (Math.abs(ltx - lx) < 0.5 && Math.abs(lty - ly) < 0.5) lightRunning = false;
+    else requestAnimationFrame(moveLight);
+  };
+  var glow = function (x, y) {
+    ltx = x; lty = y;
+    light.classList.add("is-visible");
+    if (!lightRunning) { lightRunning = true; requestAnimationFrame(moveLight); }
+  };
+  var dim = function () { light.classList.remove("is-visible"); };
+  if (!reduce) {
+    document.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") glow(e.clientX, e.clientY); }, { passive: true });
+    var onTouch = function (e) { var t = e.touches[0]; if (t) glow(t.clientX, t.clientY); };
+    document.addEventListener("touchstart", onTouch, { passive: true });
+    document.addEventListener("touchmove", onTouch, { passive: true });
+    document.addEventListener("touchend", dim, { passive: true });
+    document.addEventListener("touchcancel", dim, { passive: true });
+    document.documentElement.addEventListener("mouseleave", dim);
   }
 
   if (!finePointer || reduce) return;   // the rest needs a real mouse

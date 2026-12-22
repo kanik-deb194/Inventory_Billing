@@ -43,7 +43,7 @@
   function money(cents) { return currency + (cents / 100).toFixed(2); }
 
   /* ---------- animation helpers ---------- */
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = window.prefersLessMotion();
   var shown = {};            // last value each summary field showed, in cents
   var lastUnits = 0;
 

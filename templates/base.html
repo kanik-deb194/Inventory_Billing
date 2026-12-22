@@ -10,14 +10,14 @@
   <meta property="og:image" content="{% static 'images/icon-512.png' %}">
   {% block splash_meta %}{% endblock %}
   <title>{% block title %}Dashboard{% endblock %} · {{ SITE_NAME|default:"StockEase" }}</title>
-  <script src="{% static 'js/theme-init.js' %}"></script>
+  <script src="{% static 'js/theme-init.js' %}?v=20261222c"></script>
   <link rel="icon" href="{% static 'images/favicon-stockease.ico' %}?v=5" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/favicon-32.png' %}?v=5">
   <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192.png' %}?v=5">
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="manifest" href="{% static 'site.webmanifest' %}">
   <link rel="preload" as="image" href="{% static 'images/logo-mark-128.png' %}">
-  <link rel="stylesheet" href="{% static 'css/output.css' %}">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}?v=20261222c">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" data-placeholder-img="{% static 'images/placeholder-product.svg' %}"{% if user.is_authenticated %} data-new-invoice-url="{% url 'billing:invoice_create' %}"{% endif %}>
@@ -58,13 +58,13 @@
     <div class="fixed bottom-4 inset-x-4 neu-card-sm text-sm text-center z-50">Some features (invoice builder, live search, dark mode) need JavaScript enabled.</div>
   </noscript>
 
-  <script src="{% static 'js/image-fallback.js' %}"></script>
-  <script src="{% static 'js/main.js' %}" defer></script>
-  <script src="{% static 'js/effects.js' %}" defer></script>
-  <script src="{% static 'js/messages.js' %}" defer></script>
-  <script src="{% static 'js/form-validation.js' %}" defer></script>
-  <script src="{% static 'js/notice.js' %}" defer></script>
-  {% if show_bell %}<script src="{% static 'js/bell.js' %}" defer></script>{% endif %}
+  <script src="{% static 'js/image-fallback.js' %}?v=20261222c"></script>
+  <script src="{% static 'js/main.js' %}?v=20261222c" defer></script>
+  <script src="{% static 'js/effects.js' %}?v=20261222c" defer></script>
+  <script src="{% static 'js/messages.js' %}?v=20261222c" defer></script>
+  <script src="{% static 'js/form-validation.js' %}?v=20261222c" defer></script>
+  <script src="{% static 'js/notice.js' %}?v=20261222c" defer></script>
+  {% if show_bell %}<script src="{% static 'js/bell.js' %}?v=20261222c" defer></script>{% endif %}
   {% block extra_js %}{% endblock %}
 </body>
 </html>

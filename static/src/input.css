@@ -215,13 +215,14 @@ html.dark {
   .badge-muted   { @apply badge text-forest/60; }
 
   /* ---------- Stat tiles ---------- */
-  .stat-tile  { @apply neu-card flex flex-col gap-1 overflow-hidden; }
+  .stat-tile  { @apply neu-card flex flex-col gap-1 overflow-hidden; container-type: inline-size; }
   .stat-label { @apply text-xs font-bold uppercase tracking-wider text-moss; }
   .stat-value { @apply text-2xl sm:text-3xl font-extrabold text-forest tabular-nums font-display; }
   .stat-icon  { @apply absolute right-4 top-4 h-11 w-11 rounded-2xl grid place-items-center shadow-neu-inset-sm text-moss; }
   .stat-icon svg { @apply h-6 w-6; }
   /* Tiles with a corner icon: slightly smaller value that never runs under the icon */
-  .stat-tile:has(.stat-icon) { container-type: inline-size; }
+  /* Long amounts shrink to fit their tile instead of being cut off */
+  .stat-tile .stat-value { font-size: clamp(1.1rem, 13cqi, 1.875rem); line-height: 1.2; overflow-wrap: anywhere; }
   .stat-tile:has(.stat-icon) .stat-label { padding-right: 2.75rem; }
   .stat-tile:has(.stat-icon) .stat-value { font-size: clamp(1.1rem, 10cqi, 1.75rem); line-height: 1.2; padding-right: 2.5rem; white-space: nowrap; }
 
@@ -266,6 +267,29 @@ html.dark {
   .theme-toggle .icon-sun { @apply text-warning; }
   html.dark .theme-toggle .icon-sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
   html:not(.dark) .theme-toggle .icon-moon { opacity: 0; transform: rotate(90deg) scale(.4); }
+
+  /* ---------- Small phones: keep the header and stat tiles from overlapping ---------- */
+  [data-drawer-toggle] { flex-shrink: 0; }
+  @media (max-width: 519px) {
+    .site-header .brand .wordmark, .site-header .brand .wordmark + span { display: none; }
+    .site-header .theme-toggle, .site-header .motion-toggle, .site-header .bell-btn, .site-header [data-drawer-toggle] { height: 2.5rem; width: 2.5rem; }
+    .stat-tile:has(.stat-icon) { padding: 1rem; }
+    .stat-tile .stat-icon { height: 2rem; width: 2rem; right: .5rem; top: .5rem; }
+    .stat-tile .stat-icon svg { height: 1.1rem; width: 1.1rem; }
+    .stat-tile:has(.stat-icon) .stat-label { padding-right: 1.75rem; letter-spacing: 0; font-size: .65rem; }
+  }
+  @media (max-width: 379px) {
+    .site-header .brand-mark img { height: 2.25rem; width: 2.25rem; }
+    .site-header > div, .site-header > div > div { gap: .25rem; }
+    .site-header > div { padding-left: .5rem; padding-right: .5rem; }
+    .site-header .theme-toggle, .site-header .motion-toggle, .site-header .bell-btn, .site-header [data-drawer-toggle] { height: 2.25rem; width: 2.25rem; }
+    .site-header [data-dropdown-toggle]:not(.bell-btn) { padding-left: .25rem; padding-right: .25rem; gap: .25rem; }
+  }
+
+  /* ---------- Animations on / off (main.js) ---------- */
+  .motion-toggle { @apply neu-icon-btn h-11 w-11 p-0 shrink-0; }
+  .motion-toggle.is-off { @apply text-forest/40; }
+  .motion-toggle.is-off::before { content: ""; @apply absolute h-0.5 w-6 rotate-45 rounded-full bg-current; }
 
   /* ---------- Flash messages ---------- */
   .toast         { @apply relative overflow-hidden neu-card-sm flex items-start gap-3 border-l-4 pr-3 transition-all duration-300 animate-fade-up; background-color: rgb(var(--c-cream)); }
@@ -378,6 +402,16 @@ html.dark {
     box-shadow: 0 0 6px rgb(var(--c-lime) / .6);
     animation: cursor-spark .6s cubic-bezier(.15,.7,.3,1) forwards;
   }
+
+  /* Soft light behind the page that follows the mouse (created by effects.js) */
+  .cursor-light {
+    position: fixed; left: 0; top: 0; z-index: -10; pointer-events: none;
+    width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 9999px;
+    background: radial-gradient(circle, rgb(var(--c-lime) / .55), rgb(var(--c-lime) / .2) 30%, transparent 66%);
+    opacity: 0; transition: opacity .5s ease; will-change: transform;
+  }
+  html.dark .cursor-light { background: radial-gradient(circle, rgb(var(--c-lime) / .38), rgb(var(--c-moss) / .16) 30%, transparent 66%); }
+  .cursor-light.is-visible { opacity: 1; }
 
   /* ---------- Scroll reveal ---------- */
   .reveal-ready [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
@@ -557,6 +591,9 @@ html.dark {
   .rows-stagger tbody tr:nth-child(8), .list-stagger > li:nth-child(8) { --i: 7; }
   .rows-stagger tbody tr:nth-child(9), .list-stagger > li:nth-child(9) { --i: 8; }
   .rows-stagger tbody tr:nth-child(n+10), .list-stagger > li:nth-child(n+10) { --i: 9; }
+  /* Wait until the card around them has scrolled into view, so the motion is actually seen */
+  .reveal-ready [data-reveal]:not(.is-visible) :is(.rows-stagger tbody tr, .list-stagger > li, .stock-pop) { animation-play-state: paused; }
+  .reveal-ready [data-reveal]:not(.is-visible) .stock-bar .bar-fill::after { animation-play-state: paused; }
   /* Live filter (product-search.js): rows fade out before they are hidden */
   .rows-stagger tbody tr.row-out { opacity: 0; transform: translateX(-8px); transition: opacity .16s ease, transform .16s ease; }
   /* Stock badges pop in after their row */
@@ -635,8 +672,13 @@ html.dark {
 @property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes spin-var { to { --spin: 360deg; } }
 
+/* Less motion: when the device asks for it (unless turned on with the header button),
+   or when turned off with that button. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-  .cursor-fx, .cursor-spark { display: none !important; }
-  .stock-alert::after, .stock-bar .bar-fill::after { display: none; }
+  html:not(.motion-on), html:not(.motion-on) *, html:not(.motion-on) *::before, html:not(.motion-on) *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  html:not(.motion-on) :is(.cursor-fx, .cursor-spark, .cursor-light) { display: none !important; }
+  html:not(.motion-on) .stock-alert::after, html:not(.motion-on) .stock-bar .bar-fill::after { display: none; }
 }
+html.motion-off, html.motion-off *, html.motion-off *::before, html.motion-off *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+html.motion-off :is(.cursor-fx, .cursor-spark, .cursor-light) { display: none !important; }
+html.motion-off .stock-alert::after, html.motion-off .stock-bar .bar-fill::after { display: none; }
