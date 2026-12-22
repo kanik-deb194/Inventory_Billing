@@ -1,9 +1,12 @@
 {% extends "base.html" %}
 {% comment %}
-  Cashier area: phone-first with a bottom navigation bar, and a wider layout on laptops.
+  Cashier area. Like the manager area, the menu slides in from the left when the
+  menu (three lines) button in the header is clicked, on every screen size.
 {% endcomment %}
 {% block body_class %}cashier-area{% endblock %}
 {% block layout %}
+<div class="drawer-backdrop" data-drawer-close></div>
+{% include "partials/cashier_sidebar.html" %}
 <main id="main" class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-4 py-5">
   <div class="flex flex-wrap items-center justify-between gap-3 mb-5 animate-fade-up">
     <div class="flex items-center gap-3 min-w-0">
@@ -14,5 +17,4 @@
   </div>
   {% block content %}{% endblock %}
 </main>
-{% include "partials/cashier_nav.html" %}
 {% endblock %}

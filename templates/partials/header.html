@@ -2,7 +2,7 @@
 <header class="site-header no-print" id="site-header">
   <div class="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
     <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-      {% if user.is_authenticated and user.role == "manager" %}
+      {% if show_bell or user.is_manager %}
         <button type="button" class="neu-icon-btn h-11 w-11 p-0" data-drawer-toggle aria-controls="manager-drawer" aria-expanded="false" aria-label="Open menu">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         </button>

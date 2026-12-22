@@ -1,0 +1,26 @@
+{% with view=request.resolver_match.view_name %}
+<aside id="manager-drawer" class="no-print fixed inset-y-0 left-0 z-50 w-[19rem] max-w-[88vw] -translate-x-full p-3" aria-label="Cashier navigation">
+  <nav class="neu-card sidebar-panel p-4 pr-3 h-full flex flex-col gap-1 overflow-y-auto">
+    <div class="flex items-center justify-between mb-2 px-2">
+      <span class="wordmark text-xl"><span class="w1">Stock</span><span class="w2">Ease</span></span>
+      <button type="button" class="neu-icon-btn h-9 w-9 p-0" data-drawer-close aria-label="Close menu">&times;</button>
+    </div>
+    <p class="stat-label px-4 pb-2">Overview</p>
+    <a href="{% url 'core:cashier_dashboard' %}" class="nav-link {% if view == 'core:cashier_dashboard' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</a>
+    <a href="{% url 'core:notification_list' %}" class="nav-link {% if view == 'core:notification_list' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0"/></svg>Notifications</a>
+
+    <p class="stat-label px-4 pt-4 pb-2">Sales</p>
+    <a href="{% url 'billing:invoice_create' %}" class="nav-link {% if view == 'billing:invoice_create' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New sale</a>
+    <a href="{% url 'billing:invoice_list' %}" class="nav-link {% if view == 'billing:invoice_list' or view == 'billing:invoice_detail' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Invoices</a>
+    <a href="{% url 'billing:customer_list' %}" class="nav-link {% if view == 'billing:customer_list' or view == 'billing:customer_create' or view == 'billing:customer_update' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18.5 14.5c1.5.8 2.6 2.6 3 5.5"/></svg>Customers</a>
+
+    <p class="stat-label px-4 pt-4 pb-2">Inventory</p>
+    <a href="{% url 'inventory:product_list' %}" class="nav-link {% if view == 'inventory:product_list' or view == 'inventory:product_detail' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Stock</a>
+
+    <p class="stat-label px-4 pt-4 pb-2">About</p>
+    <a href="{% url 'accounts:profile' %}" class="nav-link {% if view == 'accounts:profile' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>My profile</a>
+    <a href="{% url 'core:team' %}" class="nav-link {% if view == 'core:team' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Our team</a>
+    <a href="{% url 'core:terms' %}" class="nav-link {% if view == 'core:terms' or view == 'core:privacy' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Terms &amp; privacy</a>
+  </nav>
+</aside>
+{% endwith %}
