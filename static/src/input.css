@@ -306,7 +306,10 @@ html.dark {
   /* ---------- Modal / drawer ---------- */
   .neu-modal-backdrop { @apply fixed inset-0 z-[60] flex items-center justify-center bg-black/30 backdrop-blur-sm p-4; }
   .neu-modal-backdrop > div { @apply animate-pop; }
-  .drawer-backdrop { @apply fixed inset-0 z-40 bg-black/30 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden; }
+  .drawer-backdrop { @apply fixed inset-0 z-40 bg-black/30 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300; }
+  /* Manager menu: slides in from the left; hidden (and not reachable with Tab) while closed. */
+  #manager-drawer { visibility: hidden; transition: transform .3s ease-out, visibility .3s; }
+  .drawer-open #manager-drawer { visibility: visible; }
   .drawer-open .drawer-backdrop { @apply opacity-100 pointer-events-auto; }
 
   /* ---------- Charts ---------- */

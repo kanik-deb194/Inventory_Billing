@@ -2,7 +2,7 @@
  * main.js — shared behaviour for every page.
  *  - splash loader, top progress bar, sticky header shadow, back-to-top
  *  - light / dark theme toggle (saved in this browser)
- *  - user dropdown and the manager menu drawer on phones
+ *  - user dropdown and the manager menu drawer
  *  - Back buttons, show/hide password (eye icon) and Caps Lock warning
  *  - confirmation dialog for forms with data-confirm="..."
  *  - prevents double form submission
@@ -112,7 +112,7 @@
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
   });
 
-  /* ---------- Manager drawer (phones / tablets) ---------- */
+  /* ---------- Manager drawer (all screen sizes) ---------- */
   var drawer = document.getElementById("manager-drawer");
   var drawerToggle = document.querySelector("[data-drawer-toggle]");
   function setDrawer(open) {
@@ -124,7 +124,6 @@
   }
   if (drawerToggle) drawerToggle.addEventListener("click", function () { setDrawer(!document.body.classList.contains("drawer-open")); });
   document.querySelectorAll("[data-drawer-close]").forEach(function (el) { el.addEventListener("click", function () { setDrawer(false); }); });
-  window.addEventListener("resize", function () { if (window.innerWidth >= 1024) setDrawer(false); });
 
   /* ---------- Back buttons ----------
    * The site keeps its own short trail of pages in sessionStorage, so "Back" always goes
