@@ -471,6 +471,8 @@ html.dark {
   /* ---------- Notification bell (static/js/bell.js) ---------- */
   .bell-btn { @apply neu-icon-btn h-11 w-11 p-0 overflow-visible; }
   .bell-btn svg { @apply h-5 w-5; transform-origin: 50% 2px; }
+  /* The bell lets its badge stick out, so the button shine and ripple would show outside it as a white stripe. */
+  .bell-btn::after, .bell-btn .ripple { display: none; }
   .bell-btn.has-unread svg { animation: bell-ring 5s ease-in-out infinite; color: rgb(var(--c-moss)); }
   .bell-btn.is-ringing svg { animation: bell-ring-now 1s ease-in-out; }
   .bell-badge {

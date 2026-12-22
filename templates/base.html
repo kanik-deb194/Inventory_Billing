@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="manifest" href="{% static 'site.webmanifest' %}">
   <link rel="preload" as="image" href="{% static 'images/logo-mark-128.png' %}">
-  <link rel="stylesheet" href="{% static 'css/output.css' %}?v=20261222c">
+  <link rel="stylesheet" href="{% static 'css/output.css' %}?v=20261222d">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}" data-placeholder-img="{% static 'images/placeholder-product.svg' %}"{% if user.is_authenticated %} data-new-invoice-url="{% url 'billing:invoice_create' %}"{% endif %}>

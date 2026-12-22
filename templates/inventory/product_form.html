@@ -9,11 +9,18 @@
     <form method="post" enctype="multipart/form-data" class="neu-form" novalidate data-validate>
       {% csrf_token %}
       {% include "partials/form_errors.html" with form=form %}
-      <div class="flex gap-3 mt-2">
+      <div class="flex flex-wrap gap-3 mt-2">
         <button type="submit" class="neu-btn-primary">{% if object %}Save changes{% else %}Create product{% endif %}</button>
         <a href="{% url 'inventory:product_list' %}" class="neu-btn">Cancel</a>
+        {% if object %}<button type="submit" form="remove-product-form" class="neu-btn-danger ml-auto">Remove product</button>{% endif %}
       </div>
     </form>
+    {% if object %}
+    <form method="post" action="{% url 'inventory:product_delete' object.pk %}" id="remove-product-form"
+          data-confirm="Remove {{ object.name }} from the product list? Past invoices keep their records, but its reorder and stock history is deleted. This cannot be undone.">
+      {% csrf_token %}
+    </form>
+    {% endif %}
   </div>
   <aside class="neu-card h-fit">
     <h3 class="mb-3">Image preview</h3>
