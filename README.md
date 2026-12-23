@@ -42,19 +42,19 @@ Open **http://127.0.0.1:8000** and log in.
 
 | Role | Username | Password | What they see |
 |---|---|---|---|
-| Manager | `manager` | `Manager@123` | Dashboard, products, suppliers, reports, auto-reorders, staff and approvals. |
-| Cashier | `cashier` | `Cashier@123` | Phone-friendly screens: new sale, own invoices, stock, customers. |
+| Manager | `` | `` | Dashboard, products, suppliers, reports, auto-reorders, staff and approvals. |
+| Cashier | `` | `` | Phone-friendly screens: new sale, own invoices, stock, customers. |
 | Cashier | `rafi` | `Cashier@123` | Second cashier (shows that cashiers only see their own invoices). |
 | Waiting cashier | `nadia` | `Cashier@123` | Signed up and **verified** her email, waiting for a manager to approve her. |
 | Unverified sign-up | `tamim` | `Cashier@123` | Signed up but **hasn't verified** his email yet, so the manager can't approve him. |
-| **Site admin** | `rayhan` | `rayhan` | Only the Django **Admin Page**. Use the **Admin Page** button on the login page. |
+| **Site admin** | `` | `` | Only the Django **Admin Page**. Use the **Admin Page** button on the login page. |
 
 **The admin is separate from the shop.** `rayhan` is not a manager: the shop login refuses this
 account and points to the Admin Page, managers never see it in their staff list, and the manager
 portal has no Admin Page links. In the Admin Page, under **Users**, you can see every password
 exactly as it is stored: a salted PBKDF2-SHA256 hash.
 
-> The admin password `rayhan` was requested on purpose. It is too weak for the sign-up form's
+> The admin password `` was requested on purpose. It is too weak for the sign-up form's
 > rules, so it was set directly. It is still stored as a hash. Change it before going online.
 
 ## Sign up: email verification + manager approval
