@@ -37,6 +37,24 @@ class CustomerForm(forms.ModelForm):
         return phone
 
 
+class VoucherForm(forms.ModelForm):
+    class Meta:
+        model = Voucher
+        fields = ("name", "percent", "is_active")
+        labels = {"name": "Voucher name", "percent": "Discount (%)", "is_active": "Active now"}
+        help_texts = {"is_active": "Only active vouchers can be given to customers."}
+        widgets = {
+            "name": forms.TextInput(attrs={"placeholder": "For example: Eid Special", "autocomplete": "off"}),
+            "percent": forms.NumberInput(attrs={"min": "1", "max": "100", "step": "1", "placeholder": "1 to 100"}),
+        }
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if Voucher.objects.filter(name__iexact=name, is_deleted=False).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("A voucher with this name already exists.")
+        return name
+
+
 class InvoiceForm(forms.Form):
     # Filled in by the customer search bar (invoice-builder.js). Empty means a walk-in customer.
     customer = forms.ModelChoiceField(
@@ -49,7 +67,7 @@ class InvoiceForm(forms.Form):
     )
     # Filled in by the manager's Voucher button. services.create_invoice checks the role and one-time use.
     voucher = forms.ModelChoiceField(
-        queryset=Voucher.objects.filter(is_active=True), required=False, widget=forms.HiddenInput,
+        queryset=Voucher.objects.filter(is_active=True, is_deleted=False), required=False, widget=forms.HiddenInput,
         error_messages={"invalid_choice": "That voucher is no longer available. Please choose another one."},
     )
     notes = forms.CharField(

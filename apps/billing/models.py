@@ -34,18 +34,30 @@ class Customer(models.Model):
 class Voucher(models.Model):
     """A percentage discount a manager can give to a customer. Each customer can get each voucher once."""
 
-    name = models.CharField(max_length=60, unique=True, validators=[validate_plain_text])
+    name = models.CharField(max_length=60, validators=[validate_plain_text])
     percent = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(100)])
     is_active = models.BooleanField(default=True, help_text="Untick to stop offering this voucher.")
+    # A deleted voucher that is on old invoices stays in the database, hidden, so those invoices keep it.
+    is_deleted = models.BooleanField(default=False, db_default=False, editable=False)
 
     class Meta:
         ordering = ["percent", "name"]
         constraints = [
             models.CheckConstraint(condition=Q(percent__gte=1, percent__lte=100), name="voucher_percent_1_to_100"),
+            # A name can be used again once the old voucher is deleted.
+            models.UniqueConstraint(fields=["name"], condition=Q(is_deleted=False), name="unique_voucher_name"),
         ]
 
     def __str__(self):
         return f"{self.name} ({self.percent}%)"
+
+    def remove(self):
+        """Delete the voucher, or only hide it when invoices use it."""
+        try:
+            self.delete()
+        except models.ProtectedError:
+            self.is_active, self.is_deleted = False, True
+            self.save(update_fields=["is_active", "is_deleted"])
 
 
 class Invoice(models.Model):

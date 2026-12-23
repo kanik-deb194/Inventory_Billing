@@ -1,0 +1,53 @@
+{% extends "layouts/manager_base.html" %}
+{% load static %}
+{% block title %}Vouchers{% endblock %}
+{% block page_title %}Vouchers{% endblock %}
+{% block content %}
+<div class="grid lg:grid-cols-3 gap-6">
+  <section class="neu-card p-4 md:p-6">
+    <h2 class="text-lg mb-4">Create voucher</h2>
+    <form method="post" action="{% url 'billing:voucher_list' %}" class="neu-form" novalidate data-validate>
+      {% csrf_token %}
+      {% include "partials/form_errors.html" with form=form %}
+      <button type="submit" class="neu-btn-primary w-full mt-2">Create voucher</button>
+    </form>
+  </section>
+
+  <section class="neu-card p-4 md:p-6 lg:col-span-2">
+    <h2 class="text-lg">Voucher list</h2>
+    <p class="text-sm text-moss mb-4">Active vouchers appear under the Voucher button on a new invoice.</p>
+    {% if vouchers %}
+    <form method="get" action="{% url 'billing:voucher_list' %}" class="neu-form mb-4 flex items-center gap-3" id="voucher-search-form" role="search">
+      <input type="search" name="q" value="{{ q }}" id="voucher-search" class="flex-1 min-w-0" data-shortcut-search placeholder="Search by name or discount rate…" autocomplete="off" aria-label="Search vouchers by name or discount rate" aria-controls="voucher-list">
+      <button type="submit" class="neu-btn shrink-0">Search</button>
+    </form>
+    {% endif %}
+    <!-- voucher-list.js keeps this box 5 vouchers tall; the rest scroll inside it -->
+    <ul class="flex flex-col gap-3 max-h-80 overflow-y-auto pr-2{% if vouchers and not any_match %} hidden{% endif %}" id="voucher-list">
+      {% for voucher in vouchers %}
+      <li class="neu-inset p-3 flex flex-wrap items-center gap-3 shrink-0{% if not voucher.matches %} hidden{% endif %}" data-voucher-name="{{ voucher.name|lower }}" data-voucher-percent="{{ voucher.percent }}">
+        <div class="flex-1 min-w-[9rem]">
+          <p class="font-semibold leading-snug">{{ voucher.name }}</p>
+          <p class="text-xs text-moss">{{ voucher.percent }}% off · {% if voucher.times_used %}used on {{ voucher.times_used }} invoice{{ voucher.times_used|pluralize }}{% else %}not used yet{% endif %}</p>
+        </div>
+        {% if voucher.is_active %}<span class="badge-ok">Active</span>{% else %}<span class="badge-muted">Inactive</span>{% endif %}
+        <div class="flex gap-2">
+          <form method="post" action="{% url 'billing:voucher_set_active' voucher.pk %}">
+            {% csrf_token %}<input type="hidden" name="active" value="{% if voucher.is_active %}0{% else %}1{% endif %}">
+            <button type="submit" class="neu-btn neu-btn-sm" aria-label="{% if voucher.is_active %}Deactivate{% else %}Activate{% endif %} {{ voucher.name }}">{% if voucher.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+          </form>
+          <form method="post" action="{% url 'billing:voucher_delete' voucher.pk %}"
+                data-confirm="Delete the voucher “{{ voucher.name }}”? {% if voucher.times_used %}It will leave the list, but old invoices keep it. {% endif %}This cannot be undone.">
+            {% csrf_token %}<button type="submit" class="neu-btn-danger neu-btn-sm" aria-label="Delete {{ voucher.name }}">Delete</button>
+          </form>
+        </div>
+      </li>
+      {% empty %}
+      <li class="neu-inset text-center text-moss py-10">No vouchers yet. Create the first one with the form.</li>
+      {% endfor %}
+    </ul>
+    <p class="{% if any_match or not vouchers %}hidden {% endif %}neu-inset text-center text-moss py-10" id="voucher-no-match" role="status">No vouchers match your search.</p>
+  </section>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/voucher-list.js' %}?v=20261223b" defer></script>{% endblock %}

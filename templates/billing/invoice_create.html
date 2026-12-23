@@ -8,7 +8,7 @@
       data-invoice-builder
       data-search-url="{% url 'billing:product_search' %}"
       data-customer-search-url="{% url 'billing:customer_search' %}"
-      {% if user.is_manager %}data-voucher-url="{% url 'billing:voucher_list' 0 %}"{% endif %}
+      {% if user.is_manager %}data-voucher-url="{% url 'billing:customer_vouchers' 0 %}"{% endif %}
       data-currency="{{ CURRENCY|default:'৳' }}"
       data-placeholder="{% static 'images/placeholder-product.svg' %}">
   {% csrf_token %}

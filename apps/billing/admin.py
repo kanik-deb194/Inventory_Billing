@@ -11,7 +11,7 @@ class CustomerAdmin(admin.ModelAdmin):
 
 @admin.register(Voucher)
 class VoucherAdmin(admin.ModelAdmin):
-    list_display = ("name", "percent", "is_active")
+    list_display = ("name", "percent", "is_active", "is_deleted")
 
 
 class InvoiceItemInline(admin.TabularInline):

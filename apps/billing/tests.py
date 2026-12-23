@@ -147,7 +147,7 @@ class InvoiceTests(TestCase):
         self.assertEqual(Invoice.objects.count(), 1)
         with self.assertRaises(IntegrityError), transaction.atomic():  # the database refuses it too
             Invoice.objects.create(customer=self.rahim, cashier=self.manager, voucher=voucher)
-        listed = self.client.get(reverse("billing:voucher_list", args=[self.rahim.pk])).json()["results"]
+        listed = self.client.get(reverse("billing:customer_vouchers", args=[self.rahim.pk])).json()["results"]
         self.assertEqual([v["percent"] for v in listed if v["used_on"]], [20])
         # another voucher for the same customer, and the same voucher for another customer, are fine
         karim = Customer.objects.create(name="Karim", phone="01800000000")
@@ -160,7 +160,7 @@ class InvoiceTests(TestCase):
         self.assertContains(self.client.get(reverse("billing:invoice_create")), 'id="voucher-open"')
         self.client.force_login(self.cashier)
         self.assertNotContains(self.client.get(reverse("billing:invoice_create")), "oucher")
-        self.assertEqual(self.client.get(reverse("billing:voucher_list", args=[self.rahim.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("billing:customer_vouchers", args=[self.rahim.pk])).status_code, 403)
         resp = self.post_invoice([{"product_id": self.rice.pk, "quantity": 1}], customer=self.rahim.pk, voucher=voucher.pk)
         self.assertContains(resp, "Only a manager can apply a voucher.")
         self.assertFalse(Invoice.objects.exists())
@@ -170,6 +170,63 @@ class InvoiceTests(TestCase):
         resp = self.post_invoice([{"product_id": self.rice.pk, "quantity": 1}], voucher=voucher.pk)
         self.assertContains(resp, "Choose a saved customer before applying a voucher.")
         self.assertFalse(Invoice.objects.exists())
+
+    def test_manager_creates_a_voucher(self):
+        self._voucher_setup()
+        url = reverse("billing:voucher_list")
+        self.assertContains(self.client.get(reverse("core:manager_dashboard")), f'href="{url}"')
+        self.assertRedirects(self.client.post(url, {"name": "Eid Special", "percent": 25, "is_active": "on"}), url)
+        self.assertTrue(Voucher.objects.get(name="Eid Special", percent=25).is_active)
+        for bad in ({"name": "eid special", "percent": 10}, {"name": "Zero", "percent": 0},
+                    {"name": "Big", "percent": 101}, {"name": "", "percent": 10}):
+            self.assertEqual(self.client.post(url, bad).status_code, 200)
+        self.assertEqual(Voucher.objects.count(), 5)
+
+    def test_inactive_voucher_cannot_be_used_until_active_again(self):
+        voucher = self._voucher_setup()
+        url = reverse("billing:voucher_set_active", args=[voucher.pk])
+        listing = reverse("billing:customer_vouchers", args=[self.rahim.pk])
+        items = [{"product_id": self.rice.pk, "quantity": 1}]
+        self.client.post(url, {"active": "0"})
+        self.assertNotIn(20, [v["percent"] for v in self.client.get(listing).json()["results"]])
+        resp = self.post_invoice(items, customer=self.rahim.pk, voucher=voucher.pk)
+        self.assertContains(resp, "That voucher is no longer available.")
+        self.client.post(url, {"active": "1"})
+        self.post_invoice(items, customer=self.rahim.pk, voucher=voucher.pk)
+        self.assertEqual(Invoice.objects.get().voucher, voucher)
+
+    def test_deleted_voucher_leaves_the_list_but_old_invoices_keep_it(self):
+        used, unused = self._voucher_setup(), Voucher.objects.get(percent=5)
+        self.post_invoice([{"product_id": self.rice.pk, "quantity": 1}], customer=self.rahim.pk, voucher=used.pk)
+        for voucher in (used, unused):
+            self.client.post(reverse("billing:voucher_delete", args=[voucher.pk]))
+        self.assertFalse(Voucher.objects.filter(pk=unused.pk).exists())
+        page = self.client.get(reverse("billing:voucher_list"))
+        self.assertEqual([v.percent for v in page.context["vouchers"]], [15, 35])
+        invoice = Invoice.objects.get()
+        self.assertContains(self.client.get(reverse("billing:invoice_detail", args=[invoice.pk])), f"{used.name} (20%)")
+        self.assertEqual(invoice.total, Decimal("80.00"))
+        # the name is free again, and a hidden voucher can't be switched back on
+        self.client.post(reverse("billing:voucher_list"), {"name": used.name, "percent": 10, "is_active": "on"})
+        self.assertTrue(Voucher.objects.filter(name=used.name, percent=10).exists())
+        self.assertEqual(self.client.post(reverse("billing:voucher_set_active", args=[used.pk]), {"active": "1"}).status_code, 404)
+
+    def test_voucher_search_by_name_and_rate(self):
+        self._voucher_setup()
+        Voucher.objects.create(name="Student Special", percent=50)
+        for q, expected in {"": [5, 15, 20, 35, 50], "GOLD": [35], "35": [35], "5": [5, 50], "5%": [5],
+                            "15 %": [15], "zzz": []}.items():
+            resp = self.client.get(reverse("billing:voucher_list"), {"q": q})
+            self.assertEqual([v.percent for v in resp.context["vouchers"] if v.matches], expected, q)
+
+    def test_cashier_cannot_manage_vouchers(self):
+        voucher = self._voucher_setup()
+        self.client.force_login(self.cashier)
+        self.assertEqual(self.client.get(reverse("billing:voucher_list")).status_code, 403)
+        self.assertEqual(self.client.post(reverse("billing:voucher_list"), {"name": "X", "percent": 90}).status_code, 403)
+        for name in ("voucher_set_active", "voucher_delete"):
+            self.assertEqual(self.client.post(reverse(f"billing:{name}", args=[voucher.pk])).status_code, 403)
+        self.assertEqual(Voucher.objects.filter(is_active=True).count(), 4)
 
     def test_customer_name_is_escaped_on_pages(self):
         Customer.objects.create(name="Evil &lt;b&gt;", phone="01700000009")

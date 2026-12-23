@@ -7,7 +7,7 @@ from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.accounts.decorators import manager_required, staff_required
 from apps.core import pdf
@@ -15,7 +15,7 @@ from apps.core.pdf import pdf_response
 from apps.inventory.models import Product
 
 from .filters import filter_invoices
-from .forms import CustomerForm, InvoiceForm
+from .forms import CustomerForm, InvoiceForm, VoucherForm
 from .models import Customer, Invoice, Voucher
 from .services import create_invoice
 
@@ -127,14 +127,69 @@ def customer_search(request):
 
 @manager_required
 @require_GET
-def voucher_list(request, customer_pk):
+def customer_vouchers(request, customer_pk):
     """JSON for the Voucher button: {"results": [{id, name, percent, used_on}]}. used_on = invoice number or ""."""
     customer = get_object_or_404(Customer, pk=customer_pk)
     used = dict(customer.invoices.filter(voucher__isnull=False).values_list("voucher_id", "number"))
     return JsonResponse({"results": [
         {"id": v.pk, "name": v.name, "percent": v.percent, "used_on": used.get(v.pk, "")}
-        for v in Voucher.objects.filter(is_active=True)
+        for v in Voucher.objects.filter(is_active=True, is_deleted=False)
     ]})
+
+
+# ---------------------------------------------------------------------------
+# Vouchers (managers only)
+# ---------------------------------------------------------------------------
+@manager_required
+@require_http_methods(["GET", "POST"])
+def voucher_list(request):
+    """The voucher list with the "Create voucher" form."""
+    form = VoucherForm(request.POST or None)
+    if request.method == "POST":
+        if form.is_valid():
+            voucher = form.save()
+            messages.success(request, f"Voucher “{voucher.name}” was created.")
+            return redirect("billing:voucher_list")
+        messages.error(request, "The voucher was not created. Please fix the errors below.")
+    q = (request.GET.get("q") or "").strip()[:100]
+    vouchers = list(
+        Voucher.objects.filter(is_deleted=False).annotate(times_used=Count("invoices")).order_by("percent", "name")
+    )
+    for voucher in vouchers:  # every voucher is sent, so voucher-list.js can search again without a reload
+        voucher.matches = _voucher_matches(voucher, q)
+    return render(request, "billing/voucher_list.html", {
+        "form": form, "vouchers": vouchers, "q": q, "any_match": any(v.matches for v in vouchers),
+    })
+
+
+def _voucher_matches(voucher, q):
+    """Search by name, or by rate: "5%" is exactly 5%, "5" also finds 50%. Same rules as voucher-list.js."""
+    if q.lower() in voucher.name.lower():
+        return True
+    rate = re.fullmatch(r"([0-9]+)\s*(%?)", q)
+    if not rate:
+        return False
+    percent = str(voucher.percent)
+    return percent == rate[1] if rate[2] else percent.startswith(rate[1])
+
+
+@manager_required
+@require_POST
+def voucher_set_active(request, pk):
+    voucher = get_object_or_404(Voucher, pk=pk, is_deleted=False)
+    voucher.is_active = request.POST.get("active") == "1"
+    voucher.save(update_fields=["is_active"])
+    messages.success(request, f"Voucher “{voucher.name}” is now {'active' if voucher.is_active else 'inactive'}.")
+    return redirect("billing:voucher_list")
+
+
+@manager_required
+@require_POST
+def voucher_delete(request, pk):
+    voucher = get_object_or_404(Voucher, pk=pk, is_deleted=False)
+    voucher.remove()
+    messages.success(request, f"Voucher “{voucher.name}” was deleted.")
+    return redirect("billing:voucher_list")
 
 
 # ---------------------------------------------------------------------------

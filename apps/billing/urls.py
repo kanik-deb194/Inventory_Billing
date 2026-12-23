@@ -12,7 +12,10 @@ urlpatterns = [
     path("customers/", views.customer_list, name="customer_list"),
     path("customers/new/", views.customer_create, name="customer_create"),
     path("customers/<int:pk>/edit/", views.customer_update, name="customer_update"),
+    path("vouchers/", views.voucher_list, name="voucher_list"),
+    path("vouchers/<int:pk>/active/", views.voucher_set_active, name="voucher_set_active"),
+    path("vouchers/<int:pk>/delete/", views.voucher_delete, name="voucher_delete"),
     path("api/products/", views.product_search, name="product_search"),
     path("api/customers/", views.customer_search, name="customer_search"),
-    path("api/customers/<int:customer_pk>/vouchers/", views.voucher_list, name="voucher_list"),
+    path("api/customers/<int:customer_pk>/vouchers/", views.customer_vouchers, name="customer_vouchers"),
 ]
