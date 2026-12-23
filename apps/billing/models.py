@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
@@ -31,6 +31,23 @@ class Customer(models.Model):
         return "".join(p[0] for p in parts[:2]).upper() or "?"
 
 
+class Voucher(models.Model):
+    """A percentage discount a manager can give to a customer. Each customer can get each voucher once."""
+
+    name = models.CharField(max_length=60, unique=True, validators=[validate_plain_text])
+    percent = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(100)])
+    is_active = models.BooleanField(default=True, help_text="Untick to stop offering this voucher.")
+
+    class Meta:
+        ordering = ["percent", "name"]
+        constraints = [
+            models.CheckConstraint(condition=Q(percent__gte=1, percent__lte=100), name="voucher_percent_1_to_100"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.percent}%)"
+
+
 class Invoice(models.Model):
     number = models.CharField(max_length=20, unique=True, null=True, blank=True, editable=False)
     customer = models.ForeignKey(
@@ -43,6 +60,13 @@ class Invoice(models.Model):
     discount = models.DecimalField(
         max_digits=12, decimal_places=2, default=Decimal("0.00"), validators=[MinValueValidator(Decimal("0"))]
     )
+    # The voucher (if any) and what it was worth at the moment of sale. "discount" above is the whole
+    # discount: the amount typed by the staff member plus voucher_discount.
+    voucher = models.ForeignKey(Voucher, on_delete=models.PROTECT, null=True, blank=True, related_name="invoices")
+    voucher_percent = models.PositiveSmallIntegerField(null=True, blank=True)
+    voucher_discount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal("0.00"), db_default=Decimal("0.00")
+    )
     total = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     notes = models.CharField(max_length=500, blank=True)
 
@@ -51,10 +75,17 @@ class Invoice(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(discount__gte=0), name="invoice_discount_not_negative"),
             models.CheckConstraint(condition=Q(total__gte=0), name="invoice_total_not_negative"),
+            # The database itself refuses the same voucher twice for one customer.
+            models.UniqueConstraint(fields=["customer", "voucher"], name="unique_voucher_per_customer"),
         ]
 
     def __str__(self):
         return self.number or f"Invoice #{self.pk}"
+
+    @property
+    def manual_discount(self):
+        """The typed discount only, without the voucher."""
+        return self.discount - self.voucher_discount
 
 
 class InvoiceItem(models.Model):

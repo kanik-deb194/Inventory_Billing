@@ -8,6 +8,10 @@
  *        [{"product_id": 3, "quantity": 2, "name": "...", "price": "12.50", "stock": 10, "image": "..."}]
  *     The server must ONLY trust product_id + quantity, then re-read prices and stock from the database.
  *
+ *  5. Search customers by name or phone (GET data-customer-search-url?q=...). Nobody picked = walk-in customer.
+ *  6. Managers only: the Voucher button (GET data-voucher-url). A voucher takes its percentage off what is
+ *     left after the discount, needs a saved customer, and works once per customer (checked on the server).
+ *
  * Expected JSON from the search URL:
  *   {"results": [{"id": 3, "name": "Rice 5kg", "sku": "RC-5", "price": "12.50", "stock": 10, "image": "https://..."}]}
  */
@@ -28,6 +32,10 @@
   var tpl = document.getElementById("cart-item-template");
   var hidden = form.querySelector('input[name="items_json"]');
   var discountInput = form.querySelector('input[name="discount"]');
+  var voucherOpen = document.getElementById("voucher-open");          // these four only exist for managers
+  var voucherField = voucherOpen && form.querySelector('input[name="voucher"]');
+  var voucherCard = document.getElementById("voucher-selected");
+  var voucherDialog = document.getElementById("voucher-dialog");
 
   if (!hidden) {                    // keep working even if the form forgot the hidden field
     hidden = document.createElement("input");
@@ -37,6 +45,7 @@
 
   /** cart: product_id -> {id, name, price (cents), stock, image, qty} */
   var cart = new Map();
+  var voucher = null;       // {id, name, percent}, or null
 
   /* ---------- money helpers (work in cents to avoid floating point errors) ---------- */
   function toCents(v) { return Math.round((parseFloat(v) || 0) * 100); }
@@ -118,7 +127,14 @@
     var discount = Math.min(Math.max(toCents(discountInput ? discountInput.value : 0), 0), subtotal);
     animateMoney("summary-subtotal", subtotal, "");
     animateMoney("summary-discount", discount, "−");
-    animateMoney("summary-total", subtotal - discount, "");
+    var voucherOff = 0;
+    if (voucherField) {
+      if (voucher) voucherOff = Math.floor(((subtotal - discount) * voucher.percent + 50) / 100);   // same rounding as the server
+      document.getElementById("summary-voucher-row").classList.toggle("hidden", !voucher);
+      document.getElementById("summary-voucher-label").textContent = voucher ? "Voucher: " + voucher.name + " (" + voucher.percent + "%)" : "Voucher";
+      animateMoney("summary-voucher", voucherOff, "−");
+    }
+    animateMoney("summary-total", subtotal - discount - voucherOff, "");
 
     cartEmpty.classList.toggle("hidden", cart.size > 0);
     itemCount.textContent = units + (units === 1 ? " item" : " items");
@@ -268,9 +284,211 @@
     if (!resultsBox.contains(e.target) && e.target !== searchInput) closeResults();
   });
 
+  /* ---------- customer search (nobody picked = walk-in customer) ---------- */
+  var customerInput = document.getElementById("customer-search");
+  var customerBox = document.getElementById("customer-results");
+  var customerCard = document.getElementById("customer-selected");
+  var customerField = form.querySelector('input[name="customer"]');
+  var customerClear = customerCard.querySelector("[data-customer-clear]");
+  var customer = null;       // {id, name, phone, initials}, or null for a walk-in customer
+  var customerTimer, customerController, customerResults = [], customerTerm = "", customerActive = -1;
+
+  function setCustomer(c) {
+    if (voucher && String(c ? c.id : "") !== String(customer ? customer.id : "")) {
+      setVoucher(null);
+      notify("The voucher was removed because the customer changed.", "warning");
+    }
+    customer = c;
+    customerField.value = c ? c.id : "";
+    customerCard.querySelector("[data-customer-initials]").textContent = c ? c.initials : "W";
+    customerCard.querySelector("[data-customer-name]").textContent = c ? c.name : "Walk-in customer";
+    customerCard.querySelector("[data-customer-meta]").textContent =
+      c ? c.phone || "No phone number" : "Default. Search above to choose a saved customer.";
+    customerClear.classList.toggle("hidden", !c);
+  }
+
+  function closeCustomers() {
+    clearTimeout(customerTimer);
+    if (customerController) customerController.abort();
+    customerBox.classList.add("hidden");
+    customerBox.innerHTML = "";
+    customerResults = [];
+    customerTerm = "";
+    customerActive = -1;
+    customerInput.setAttribute("aria-expanded", "false");
+    customerInput.removeAttribute("aria-activedescendant");
+  }
+
+  function showCustomers(list, term) {
+    customerResults = list;
+    customerTerm = term;
+    customerActive = -1;
+    customerBox.innerHTML = "";
+    customerInput.removeAttribute("aria-activedescendant");
+    if (!list.length) {
+      var empty = document.createElement("li");
+      empty.className = "px-3 py-4 text-sm text-moss text-center";
+      empty.textContent = "No customers found.";
+      customerBox.appendChild(empty);
+    }
+    list.forEach(function (c, idx) {
+      var li = document.createElement("li");
+      li.id = "customer-option-" + idx;
+      li.setAttribute("role", "option");
+      li.dataset.index = idx;
+      li.className = "flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer hover:shadow-neu-inset-sm";
+      var badge = document.createElement("span");
+      badge.className = "avatar avatar-initials h-9 w-9 text-sm"; badge.setAttribute("aria-hidden", "true"); badge.textContent = c.initials;
+      var text = document.createElement("div");
+      text.className = "flex-1 min-w-0";
+      var name = document.createElement("p"); name.className = "font-semibold truncate"; name.textContent = c.name;
+      var phone = document.createElement("p"); phone.className = "text-xs text-moss"; phone.textContent = c.phone || "No phone number";
+      text.append(name, phone);
+      li.append(badge, text);
+      customerBox.appendChild(li);
+    });
+    customerBox.classList.remove("hidden");
+    customerInput.setAttribute("aria-expanded", "true");
+  }
+
+  function searchCustomers(term) {
+    if (customerController) customerController.abort();
+    customerController = new AbortController();
+    fetch(form.dataset.customerSearchUrl + "?q=" + encodeURIComponent(term), {
+      headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+      credentials: "same-origin",
+      signal: customerController.signal,
+    })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) { showCustomers(data.results || [], term); })
+      .catch(function (err) { if (err.name !== "AbortError") notify("Couldn't search customers. Check your connection and try again.", "error"); });
+  }
+
+  function pickCustomer(idx) {
+    if (!customerResults[idx]) return;
+    setCustomer(customerResults[idx]);
+    customerInput.value = "";
+    closeCustomers();
+  }
+
+  customerInput.addEventListener("input", function () {
+    clearTimeout(customerTimer);
+    var term = customerInput.value.trim();
+    if (!term) { closeCustomers(); return; }
+    customerTimer = setTimeout(function () { searchCustomers(term); }, 200);
+  });
+
+  customerInput.addEventListener("keydown", function (e) {
+    var items = customerBox.querySelectorAll("li[data-index]");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!items.length) return;
+      e.preventDefault();
+      if (customerActive < 0) customerActive = e.key === "ArrowDown" ? 0 : items.length - 1;
+      else customerActive = (customerActive + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      items.forEach(function (li, i) {
+        li.classList.toggle("shadow-neu-inset-sm", i === customerActive);
+        li.setAttribute("aria-selected", i === customerActive ? "true" : "false");
+      });
+      customerInput.setAttribute("aria-activedescendant", items[customerActive].id);
+      items[customerActive].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();                       // Enter in the search box must never submit the invoice
+      if (customerTerm !== customerInput.value.trim()) return;   // the list is still for the older text
+      if (customerActive >= 0) pickCustomer(customerActive);
+      else if (customerResults.length === 1) pickCustomer(0);
+    } else if (e.key === "Escape" || e.key === "Tab") {
+      closeCustomers();
+    }
+  });
+
+  customerBox.addEventListener("click", function (e) {
+    var li = e.target.closest("li[data-index]");
+    if (li) pickCustomer(parseInt(li.dataset.index, 10));
+  });
+  customerClear.addEventListener("click", function () { setCustomer(null); customerInput.focus(); });
+  document.addEventListener("click", function (e) {
+    if (!customerBox.contains(e.target) && e.target !== customerInput) closeCustomers();
+  });
+
+  // Start from what the server sent: walk-in, or the picked customer after a validation error.
+  setCustomer(customerCard.dataset.id ? {
+    id: customerCard.dataset.id, name: customerCard.dataset.name,
+    phone: customerCard.dataset.phone, initials: customerCard.dataset.initials,
+  } : null);
+
+  /* ---------- voucher (the button is only on the manager's page) ---------- */
+  function setVoucher(v) {
+    voucher = v;
+    voucherField.value = v ? v.id : "";
+    voucherCard.classList.toggle("hidden", !v);
+    voucherCard.querySelector("[data-voucher-name]").textContent = v ? v.name : "";
+    voucherCard.querySelector("[data-voucher-percent]").textContent = v ? v.percent + "% off" : "";
+    render();
+  }
+
+  function showVouchers(list) {
+    var box = document.getElementById("voucher-options");
+    box.innerHTML = "";
+    if (!list.length) {
+      var empty = document.createElement("p");
+      empty.className = "text-sm text-moss text-center";
+      empty.textContent = "No vouchers available.";
+      box.appendChild(empty);
+    }
+    list.forEach(function (v) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "neu-btn w-full" + (v.used_on ? " opacity-50" : "");
+      btn.disabled = !!v.used_on;
+      var text = document.createElement("span"); text.className = "flex-1 min-w-0 text-left";
+      var name = document.createElement("span"); name.className = "block font-semibold truncate"; name.textContent = v.name;
+      text.appendChild(name);
+      if (v.used_on) {
+        var used = document.createElement("span"); used.className = "block text-xs text-moss";
+        used.textContent = "Already used on " + v.used_on;
+        text.appendChild(used);
+      }
+      var percent = document.createElement("span"); percent.className = "badge-ok"; percent.textContent = v.percent + "% off";
+      btn.append(text, percent);
+      btn.addEventListener("click", function () { setVoucher(v); voucherDialog.close(); });
+      box.appendChild(btn);
+    });
+    document.getElementById("voucher-customer").textContent = customer.name;
+    if (!voucherDialog.open) voucherDialog.showModal();
+  }
+
+  if (voucherField) {
+    voucherOpen.addEventListener("click", function () {
+      if (!customer) {
+        notify("Choose a saved customer first. Walk-in customers can't use vouchers.", "warning");
+        customerInput.focus();
+        return;
+      }
+      var forId = String(customer.id);
+      voucherOpen.disabled = true;
+      fetch(form.dataset.voucherUrl.replace("/0/", "/" + forId + "/"), {
+        headers: { "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" },
+        credentials: "same-origin",
+      })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (data) { if (customer && String(customer.id) === forId) showVouchers(data.results || []); })
+        .catch(function () { notify("Couldn't load the vouchers. Check your connection and try again.", "error"); })
+        .then(function () { voucherOpen.disabled = false; });
+    });
+    voucherCard.querySelector("[data-voucher-clear]").addEventListener("click", function () { setVoucher(null); voucherOpen.focus(); });
+  }
+
   /* ---------- submit ---------- */
   form.addEventListener("submit", function (e) {
     sync();
+    customerField.value = customer ? customer.id : "";   // always send exactly what the screen shows
+    if (voucherField) voucherField.value = voucher ? voucher.id : "";
+    if (customerInput.value.trim()) {                    // typed a name but never picked it from the list
+      e.preventDefault();
+      notify("Pick the customer from the list, or clear the customer search.", "warning");
+      customerInput.focus();
+      return;
+    }
     if (cart.size === 0) { e.preventDefault(); notify("Add at least one product to the invoice.", "error"); return; }
     if (discountInput && discountInput.classList.contains("is-invalid")) {
       e.preventDefault(); notify("The discount can't be more than the subtotal.", "error");
@@ -289,5 +507,9 @@
       });
     });
   } catch (err) { /* ignore broken data, start with an empty cart */ }
+  if (voucherField) {        // keep the picked voucher after a validation error
+    var v = voucherCard.dataset;
+    setVoucher(v.id ? { id: v.id, name: v.name, percent: parseInt(v.percent, 10) } : null);
+  }
   render();
 })();

@@ -7,6 +7,8 @@
 <form method="post" action="{% url 'billing:invoice_create' %}" class="neu-form" id="invoice-form" novalidate
       data-invoice-builder
       data-search-url="{% url 'billing:product_search' %}"
+      data-customer-search-url="{% url 'billing:customer_search' %}"
+      {% if user.is_manager %}data-voucher-url="{% url 'billing:voucher_list' 0 %}"{% endif %}
       data-currency="{{ CURRENCY|default:'৳' }}"
       data-placeholder="{% static 'images/placeholder-product.svg' %}">
   {% csrf_token %}
@@ -39,8 +41,56 @@
     <aside class="lg:col-span-2 flex flex-col gap-6">
       <div class="neu-card p-4 md:p-6">
         <h2 class="text-lg mb-4">Customer & details</h2>
-        {% include "partials/form_errors.html" with form=form %}
-        <p class="field-help -mt-2">Leave customer empty for a walk-in sale. <a href="{% url 'billing:customer_create' %}?next={{ request.path|urlencode }}" class="underline">Add a new customer</a></p>
+        <div class="mb-4">
+          <label for="customer-search" class="neu-label">Customer</label>
+          <div class="relative">
+            <input type="search" id="customer-search" placeholder="Search by name or phone number…" autocomplete="off"
+                   role="combobox" aria-expanded="false" aria-controls="customer-results" aria-autocomplete="list">
+            <ul id="customer-results" class="hidden absolute z-30 left-0 right-0 mt-2 neu-card p-2 max-h-80 overflow-y-auto" role="listbox" aria-label="Customers"></ul>
+          </div>
+          <div class="neu-inset p-3 mt-3 flex items-center gap-3" id="customer-selected" aria-live="polite"
+               data-id="{{ selected_customer.pk|default:'' }}" data-name="{{ selected_customer.name|default:'' }}"
+               data-phone="{{ selected_customer.phone|default:'' }}" data-initials="{{ selected_customer.initials|default:'' }}">
+            <span class="avatar avatar-initials h-9 w-9 text-sm" data-customer-initials aria-hidden="true">{{ selected_customer.initials|default:"W" }}</span>
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold truncate" data-customer-name>{{ selected_customer.name|default:"Walk-in customer" }}</p>
+              <p class="text-xs text-moss" data-customer-meta>{% if selected_customer %}{{ selected_customer.phone|default:"No phone number" }}{% else %}Default. Search above to choose a saved customer.{% endif %}</p>
+            </div>
+            <button type="button" class="text-danger text-xl px-1{% if not selected_customer %} hidden{% endif %}" data-customer-clear aria-label="Remove customer and use walk-in">&times;</button>
+          </div>
+          {% for err in form.customer.errors %}<p class="field-error" data-server-error>{{ err }}</p>{% endfor %}
+        </div>
+        {% if form.non_field_errors %}
+        <div class="toast-error mb-5" role="alert">
+          <span class="text-danger font-bold" aria-hidden="true">&#10005;</span>
+          <div class="text-sm">{% for err in form.non_field_errors %}<p>{{ err }}</p>{% endfor %}</div>
+        </div>
+        {% endif %}
+        {{ form.customer }}{{ form.items_json }}
+        <div class="mb-4">
+          <label for="{{ form.discount.id_for_label }}" class="neu-label">Discount</label>
+          <div class="flex items-center gap-3">
+            <div class="flex-1 min-w-0">{{ form.discount }}</div>
+            {% if user.is_manager %}<button type="button" class="neu-btn shrink-0" id="voucher-open" aria-haspopup="dialog">Voucher</button>{% endif %}
+          </div>
+          {% for err in form.discount.errors %}<p class="field-error" data-server-error>{{ err }}</p>{% endfor %}
+          {% if user.is_manager %}
+          {{ form.voucher }}
+          <div class="neu-inset p-3 mt-3 flex items-center gap-3{% if not selected_voucher %} hidden{% endif %}" id="voucher-selected" aria-live="polite"
+               data-id="{{ selected_voucher.pk|default:'' }}" data-name="{{ selected_voucher.name|default:'' }}" data-percent="{{ selected_voucher.percent|default:'' }}">
+            <span class="badge-ok" data-voucher-percent></span>
+            <p class="flex-1 min-w-0 font-semibold truncate" data-voucher-name></p>
+            <button type="button" class="text-danger text-xl px-1" data-voucher-clear aria-label="Remove voucher">&times;</button>
+          </div>
+          {% for err in form.voucher.errors %}<p class="field-error" data-server-error>{{ err }}</p>{% endfor %}
+          {% endif %}
+        </div>
+        <div class="mb-4">
+          <label for="{{ form.notes.id_for_label }}" class="neu-label">Notes</label>
+          {{ form.notes }}
+          {% for err in form.notes.errors %}<p class="field-error" data-server-error>{{ err }}</p>{% endfor %}
+        </div>
+        <p class="field-help -mt-2">Not on the list? <a href="{% url 'billing:customer_create' %}?next={{ request.path|urlencode }}" class="underline">Add a new customer</a></p>
       </div>
 
       <div class="neu-card p-4 md:p-6 lg:sticky lg:top-24">
@@ -48,6 +98,7 @@
         <dl class="flex flex-col gap-2 text-sm">
           <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums font-semibold" id="summary-subtotal">{{ CURRENCY|default:"৳" }}0.00</dd></div>
           <div class="flex justify-between"><dt>Discount</dt><dd class="tabular-nums font-semibold" id="summary-discount">−{{ CURRENCY|default:"৳" }}0.00</dd></div>
+          {% if user.is_manager %}<div class="flex justify-between gap-3 hidden" id="summary-voucher-row"><dt id="summary-voucher-label">Voucher</dt><dd class="tabular-nums font-semibold" id="summary-voucher">−{{ CURRENCY|default:"৳" }}0.00</dd></div>{% endif %}
           <div class="neu-divider my-2"></div>
           <div class="flex justify-between text-lg"><dt class="font-bold">Total</dt><dd class="tabular-nums font-extrabold" id="summary-total">{{ CURRENCY|default:"৳" }}0.00</dd></div>
         </dl>
@@ -57,6 +108,19 @@
     </aside>
   </div>
 </form>
+
+{% if user.is_manager %}
+<dialog id="voucher-dialog" class="import-dialog" aria-labelledby="voucher-dialog-title">
+  <div class="flex items-start justify-between gap-3 mb-4">
+    <div class="min-w-0">
+      <h2 class="text-lg" id="voucher-dialog-title">Choose a voucher</h2>
+      <p class="text-sm text-moss">For <span id="voucher-customer"></span>. Each voucher can be used once per customer.</p>
+    </div>
+    <button type="button" class="neu-icon-btn h-9 w-9 p-0 shrink-0" data-close-dialog aria-label="Close">&times;</button>
+  </div>
+  <div class="flex flex-col gap-3" id="voucher-options"></div>
+</dialog>
+{% endif %}
 
 <template id="cart-item-template">
   <li class="neu-inset p-3 flex flex-wrap items-center gap-3" data-cart-item>
@@ -77,4 +141,4 @@
   </li>
 </template>
 {% endblock %}
-{% block extra_js %}{% load static %}<script src="{% static 'js/invoice-builder.js' %}?v=20261222c" defer></script>{% endblock %}
+{% block extra_js %}{% load static %}<script src="{% static 'js/invoice-builder.js' %}?v=20261223b" defer></script>{% endblock %}

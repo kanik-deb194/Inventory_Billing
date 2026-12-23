@@ -30,7 +30,8 @@
       <h2 class="text-lg mb-4">Summary</h2>
       <dl class="flex flex-col gap-2 text-sm">
         <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.subtotal|floatformat:2 }}" data-decimals="2">{{ invoice.subtotal|floatformat:2 }}</span></dd></div>
-        <div class="flex justify-between"><dt>Discount</dt><dd class="tabular-nums">−{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.discount|floatformat:2 }}" data-decimals="2">{{ invoice.discount|floatformat:2 }}</span></dd></div>
+        <div class="flex justify-between"><dt>Discount</dt><dd class="tabular-nums">−{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.manual_discount|floatformat:2 }}" data-decimals="2">{{ invoice.manual_discount|floatformat:2 }}</span></dd></div>
+        {% if invoice.voucher %}<div class="flex justify-between gap-3"><dt>Voucher: {{ invoice.voucher.name }} ({{ invoice.voucher_percent }}%)</dt><dd class="tabular-nums">−{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.voucher_discount|floatformat:2 }}" data-decimals="2">{{ invoice.voucher_discount|floatformat:2 }}</span></dd></div>{% endif %}
         <div class="neu-divider my-2"></div>
         <div class="flex justify-between text-lg font-extrabold"><dt>Total</dt><dd class="tabular-nums">{{ CURRENCY|default:"৳" }}<span data-count="{{ invoice.total|floatformat:2 }}" data-decimals="2">{{ invoice.total|floatformat:2 }}</span></dd></div>
       </dl>

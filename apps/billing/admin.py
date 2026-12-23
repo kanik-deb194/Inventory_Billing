@@ -1,12 +1,17 @@
 from django.contrib import admin
 
-from .models import Customer, Invoice, InvoiceItem
+from .models import Customer, Invoice, InvoiceItem, Voucher
 
 
 @admin.register(Customer)
 class CustomerAdmin(admin.ModelAdmin):
     list_display = ("name", "phone", "email", "created_at")
     search_fields = ("name", "phone", "email")
+
+
+@admin.register(Voucher)
+class VoucherAdmin(admin.ModelAdmin):
+    list_display = ("name", "percent", "is_active")
 
 
 class InvoiceItemInline(admin.TabularInline):
@@ -23,7 +28,8 @@ class InvoiceAdmin(admin.ModelAdmin):
     search_fields = ("number", "customer__name", "customer__phone")
     date_hierarchy = "created_at"
     inlines = [InvoiceItemInline]
-    readonly_fields = ("number", "customer", "cashier", "subtotal", "discount", "total", "created_at")
+    readonly_fields = ("number", "customer", "cashier", "subtotal", "discount", "voucher", "voucher_percent",
+                       "voucher_discount", "total", "created_at")
 
     def has_add_permission(self, request):
         return False  # invoices are made through the billing screen so stock stays correct

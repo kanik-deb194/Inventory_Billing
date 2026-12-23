@@ -11,18 +11,29 @@ from django.db import transaction
 from apps.inventory.models import Product, StockMovement
 from apps.inventory.services import ring_if_sold_out
 
-from .models import Invoice, InvoiceItem
+from .models import Customer, Invoice, InvoiceItem
 from .utils import format_invoice_number, money
 
 
 @transaction.atomic
-def create_invoice(*, cashier, items, customer=None, discount=0, notes=""):
+def create_invoice(*, cashier, items, customer=None, discount=0, notes="", voucher=None):
     """
     items: list of {"product_id": int, "quantity": int} (already merged and type-checked by the form).
     Prices and stock are read from the database here; nothing from the browser is trusted.
+    voucher: takes its percentage off what is left after `discount`. Managers only, once per customer.
     """
     if not items:
         raise ValidationError("Add at least one product to the invoice.")
+
+    if voucher:
+        if not cashier.is_manager:
+            raise ValidationError("Only a manager can apply a voucher.")
+        if customer is None:
+            raise ValidationError("Choose a saved customer before applying a voucher.")
+        # Lock the customer so two invoices saved at the same moment can't both use the voucher.
+        Customer.objects.select_for_update().get(pk=customer.pk)
+        if Invoice.objects.filter(customer=customer, voucher=voucher).exists():
+            raise ValidationError(f"{customer.name} has already used the {voucher.name} voucher. Choose another one.")
 
     ids = [item["product_id"] for item in items]
     # Lock the product rows so two sales can't sell the same last item.
@@ -43,8 +54,12 @@ def create_invoice(*, cashier, items, customer=None, discount=0, notes=""):
     if discount > subtotal:
         raise ValidationError("The discount can't be more than the subtotal.")
 
+    voucher_discount = money((subtotal - discount) * voucher.percent / 100) if voucher else money(0)
+    discount += voucher_discount
+
     invoice = Invoice.objects.create(
         customer=customer, cashier=cashier, subtotal=subtotal, discount=discount,
+        voucher=voucher, voucher_percent=voucher.percent if voucher else None, voucher_discount=voucher_discount,
         total=subtotal - discount, notes=notes,
     )
     invoice.number = format_invoice_number(invoice.pk)

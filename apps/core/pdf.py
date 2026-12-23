@@ -253,13 +253,18 @@ def invoice_pdf(invoice):
                              [10 * mm, None, 32 * mm, 18 * mm, 34 * mm], right_cols=(2, 3, 4), styles=s))
     story.append(Spacer(1, 5 * mm))
 
+    voucher_rows = []
+    if invoice.voucher:
+        label = f"Voucher: {esc(invoice.voucher.name)} ({invoice.voucher_percent}%)"
+        voucher_rows = [[P(label, s["body"]), P("−" + money(invoice.voucher_discount), s["right"])]]
     totals = Table([
         [P("Subtotal", s["body"]), P(money(invoice.subtotal), s["right"])],
-        [P("Discount", s["body"]), P("−" + money(invoice.discount), s["right"])],
+        [P("Discount", s["body"]), P("−" + money(invoice.manual_discount), s["right"])],
+        *voucher_rows,
         [P("<b>Total</b>", s["strong"]), P(money(invoice.total), s["big"])],
     ], colWidths=[35 * mm, 40 * mm], hAlign="RIGHT")
     totals.setStyle(TableStyle([
-        ("LINEABOVE", (0, 2), (-1, 2), 1.4, FOREST), ("BACKGROUND", (0, 2), (-1, 2), CREAM),
+        ("LINEABOVE", (0, -1), (-1, -1), 1.4, FOREST), ("BACKGROUND", (0, -1), (-1, -1), CREAM),
         ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
     story.append(KeepTogether([totals]))

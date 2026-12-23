@@ -13,4 +13,6 @@ urlpatterns = [
     path("customers/new/", views.customer_create, name="customer_create"),
     path("customers/<int:pk>/edit/", views.customer_update, name="customer_update"),
     path("api/products/", views.product_search, name="product_search"),
+    path("api/customers/", views.customer_search, name="customer_search"),
+    path("api/customers/<int:customer_pk>/vouchers/", views.voucher_list, name="voucher_list"),
 ]

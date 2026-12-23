@@ -5,7 +5,7 @@ from django import forms
 
 from apps.core.validators import validate_plain_text
 
-from .models import Customer
+from .models import Customer, Voucher
 
 MAX_LINES = 100
 MAX_QTY_PER_LINE = 10000
@@ -38,12 +38,19 @@ class CustomerForm(forms.ModelForm):
 
 
 class InvoiceForm(forms.Form):
+    # Filled in by the customer search bar (invoice-builder.js). Empty means a walk-in customer.
     customer = forms.ModelChoiceField(
-        queryset=Customer.objects.all(), required=False, empty_label="Walk-in customer",
+        queryset=Customer.objects.all(), required=False, widget=forms.HiddenInput,
+        error_messages={"invalid_choice": "That customer no longer exists. Please search again."},
     )
     discount = forms.DecimalField(
         min_value=Decimal("0"), max_digits=12, decimal_places=2, required=False, initial=Decimal("0"),
         widget=forms.NumberInput(attrs={"step": "0.01", "min": "0"}),
+    )
+    # Filled in by the manager's Voucher button. services.create_invoice checks the role and one-time use.
+    voucher = forms.ModelChoiceField(
+        queryset=Voucher.objects.filter(is_active=True), required=False, widget=forms.HiddenInput,
+        error_messages={"invalid_choice": "That voucher is no longer available. Please choose another one."},
     )
     notes = forms.CharField(
         max_length=500, required=False, validators=[validate_plain_text],

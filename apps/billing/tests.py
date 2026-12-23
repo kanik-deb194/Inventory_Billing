@@ -1,6 +1,7 @@
 import json
 from decimal import Decimal
 
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -8,7 +9,7 @@ from apps.accounts.models import User
 from apps.inventory.models import Product, Supplier
 from apps.reorders.models import ReorderRequest, SupplierNotification
 
-from .models import Customer, Invoice
+from .models import Customer, Invoice, Voucher
 
 
 class InvoiceTests(TestCase):
@@ -91,6 +92,84 @@ class InvoiceTests(TestCase):
         data = self.client.get(reverse("billing:product_search"), {"q": "ric"}).json()
         self.assertEqual(data["results"][0]["name"], "Rice")
         self.assertEqual(data["results"][0]["stock"], 20)
+
+    def test_customer_search_by_name_and_phone_for_both_roles(self):
+        rahim = Customer.objects.create(name="Rahim Uddin", phone="01712-345601")
+        Customer.objects.create(name="Karim", phone="01800000000")
+        manager = User.objects.create_user("boss", password="Pass-12345", role=User.Role.MANAGER)
+        url = reverse("billing:customer_search")
+        for user in (self.cashier, manager):
+            self.client.force_login(user)
+            for q in ("rahim", "01712-34", "01712345601"):
+                self.assertEqual([r["id"] for r in self.client.get(url, {"q": q}).json()["results"]], [rahim.pk])
+            self.assertEqual(self.client.get(url).json()["results"], [])
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_invoice_is_walk_in_unless_a_customer_is_picked(self):
+        self.assertContains(self.client.get(reverse("billing:invoice_create")), "Walk-in customer")
+        self.post_invoice([{"product_id": self.rice.pk, "quantity": 1}], customer="")
+        self.assertIsNone(Invoice.objects.get().customer)
+
+    def test_picked_customer_is_kept_after_an_error(self):
+        customer = Customer.objects.create(name="Rahim Uddin", phone="01712345601")
+        resp = self.post_invoice([{"product_id": self.tea.pk, "quantity": 99}], customer=customer.pk)
+        self.assertContains(resp, f'data-id="{customer.pk}"')
+        self.assertContains(resp, "Rahim Uddin")
+        resp = self.post_invoice([{"product_id": self.rice.pk, "quantity": 1}], customer=999999)
+        self.assertContains(resp, "That customer no longer exists.")
+
+    # ---------- vouchers ----------
+    def _voucher_setup(self):
+        self.manager = User.objects.create_user("boss", password="Pass-12345", role=User.Role.MANAGER)
+        self.rahim = Customer.objects.create(name="Rahim Uddin", phone="01712345601")
+        self.client.force_login(self.manager)
+        return Voucher.objects.get(percent=20)
+
+    def test_demo_vouchers_are_in_the_database(self):
+        self.assertEqual(list(Voucher.objects.values_list("percent", flat=True)), [5, 15, 20, 35])
+
+    def test_voucher_reduces_total_after_the_discount(self):
+        voucher = self._voucher_setup()
+        self.post_invoice([{"product_id": self.rice.pk, "quantity": 2}], discount="10", customer=self.rahim.pk, voucher=voucher.pk)
+        invoice = Invoice.objects.get()
+        self.assertEqual((invoice.manual_discount, invoice.voucher_discount), (Decimal("10.00"), Decimal("38.00")))
+        self.assertEqual((invoice.discount, invoice.total), (Decimal("48.00"), Decimal("152.00")))
+        self.assertContains(self.client.get(reverse("billing:invoice_detail", args=[invoice.pk])), f"{voucher.name} (20%)")
+        self.assertEqual(self.client.get(reverse("billing:invoice_pdf", args=[invoice.pk])).status_code, 200)
+
+    def test_same_voucher_only_once_per_customer(self):
+        voucher = self._voucher_setup()
+        items = [{"product_id": self.rice.pk, "quantity": 1}]
+        self.post_invoice(items, customer=self.rahim.pk, voucher=voucher.pk)
+        resp = self.post_invoice(items, customer=self.rahim.pk, voucher=voucher.pk)
+        self.assertContains(resp, "has already used the")
+        self.assertEqual(Invoice.objects.count(), 1)
+        with self.assertRaises(IntegrityError), transaction.atomic():  # the database refuses it too
+            Invoice.objects.create(customer=self.rahim, cashier=self.manager, voucher=voucher)
+        listed = self.client.get(reverse("billing:voucher_list", args=[self.rahim.pk])).json()["results"]
+        self.assertEqual([v["percent"] for v in listed if v["used_on"]], [20])
+        # another voucher for the same customer, and the same voucher for another customer, are fine
+        karim = Customer.objects.create(name="Karim", phone="01800000000")
+        self.post_invoice(items, customer=self.rahim.pk, voucher=Voucher.objects.get(percent=5).pk)
+        self.post_invoice(items, customer=karim.pk, voucher=voucher.pk)
+        self.assertEqual(Invoice.objects.count(), 3)
+
+    def test_cashier_cannot_use_vouchers(self):
+        voucher = self._voucher_setup()
+        self.assertContains(self.client.get(reverse("billing:invoice_create")), 'id="voucher-open"')
+        self.client.force_login(self.cashier)
+        self.assertNotContains(self.client.get(reverse("billing:invoice_create")), "oucher")
+        self.assertEqual(self.client.get(reverse("billing:voucher_list", args=[self.rahim.pk])).status_code, 403)
+        resp = self.post_invoice([{"product_id": self.rice.pk, "quantity": 1}], customer=self.rahim.pk, voucher=voucher.pk)
+        self.assertContains(resp, "Only a manager can apply a voucher.")
+        self.assertFalse(Invoice.objects.exists())
+
+    def test_voucher_needs_a_saved_customer(self):
+        voucher = self._voucher_setup()
+        resp = self.post_invoice([{"product_id": self.rice.pk, "quantity": 1}], voucher=voucher.pk)
+        self.assertContains(resp, "Choose a saved customer before applying a voucher.")
+        self.assertFalse(Invoice.objects.exists())
 
     def test_customer_name_is_escaped_on_pages(self):
         Customer.objects.create(name="Evil &lt;b&gt;", phone="01700000009")
