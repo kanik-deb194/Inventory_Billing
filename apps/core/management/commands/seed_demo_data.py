@@ -5,9 +5,8 @@ Fills the database with demo users, suppliers, products, customers and 30 days o
 The shipped db.sqlite3 already contains this data; run with --reset to start fresh.
 
 Demo logins
-  rayhan  / rayhan        (site admin: Django Admin Page only, not part of the shop)
-  manager / Manager@123   (manager)
-  cashier / Cashier@123   (cashier)
+  kanik / kanik12345678   (manager)
+  Rayhan / rayhan12345678   (cashier)
   rafi    / Cashier@123   (cashier)
   nadia   / Cashier@123   (signed up, verified her email, waiting for approval)
   tamim   / Cashier@123   (signed up, has not verified his email yet, so he can't be approved)
@@ -34,9 +33,8 @@ from apps.reorders.services import mark_received
 
 USERS = [
     # username, password, role, first, last, email, phone, superuser, approved, verified
-    ("rayhan", "rayhan", User.Role.ADMIN, "Rayhan", "Admin", "rayhan@stockease.local", "", True, True, True),
-    ("manager", "Manager@123", User.Role.MANAGER, "Nusrat", "Jahan", "manager@stockease.local", "+8801711100001", False, True, True),
-    ("cashier", "Cashier@123", User.Role.CASHIER, "Tanvir", "Ahmed", "cashier@stockease.local", "+8801711100002", False, True, True),
+    ("kanik", "kanik12345678", User.Role.MANAGER, "Kanik", "deb", "manager@stockease.local", "+8801711100001", False, True, True),
+    ("Rayhan", "rayhan12345678", User.Role.CASHIER, "Rayhan", "khan", "cashier@stockease.local", "+8801711100002", False, True, True),
     ("rafi", "Cashier@123", User.Role.CASHIER, "Rafi", "Hasan", "rafi@stockease.local", "+8801711100003", False, True, True),
     ("nadia", "Cashier@123", User.Role.CASHIER, "Nadia", "Islam", "nadia@stockease.local", "+8801711100004", False, False, True),
     ("tamim", "Cashier@123", User.Role.CASHIER, "Tamim", "Iqbal", "tamim@stockease.local", "+8801711100005", False, False, False),
