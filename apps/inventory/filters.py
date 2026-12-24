@@ -4,6 +4,7 @@ from django.db.models import F, Q
 
 
 def filter_products(queryset, params):
+    queryset = queryset.listed()  # expired products are not in the product list
     q = (params.get("q") or "").strip()[:100]
     category = (params.get("category") or "").strip()
     stock = (params.get("stock") or "").strip()

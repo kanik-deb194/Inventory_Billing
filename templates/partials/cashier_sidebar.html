@@ -16,6 +16,7 @@
 
     <p class="stat-label px-4 pt-4 pb-2">Inventory</p>
     <a href="{% url 'inventory:product_list' %}" class="nav-link {% if view == 'inventory:product_list' or view == 'inventory:product_detail' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10"/></svg>Stock</a>
+    <a href="{% url 'inventory:near_expiry' %}" class="nav-link {% if view == 'inventory:near_expiry' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Near expiry</a>
 
     <p class="stat-label px-4 pt-4 pb-2">About</p>
     <a href="{% url 'accounts:profile' %}" class="nav-link {% if view == 'accounts:profile' %}active{% endif %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>My profile</a>

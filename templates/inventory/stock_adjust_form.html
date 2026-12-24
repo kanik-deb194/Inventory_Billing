@@ -18,6 +18,7 @@
     <div class="stat-tile card-hover"><span class="stat-label">Current stock</span><span class="stat-value {% if product.quantity <= product.reorder_level %}!text-warning{% endif %}" data-count="{{ product.quantity }}">{{ product.quantity }}</span></div>
     <div class="stat-tile card-hover"><span class="stat-label">Reorder level</span><span class="stat-value" data-count="{{ product.reorder_level }}">{{ product.reorder_level }}</span></div>
     <p class="text-sm text-moss px-2">Use a positive number to add stock (for example, a delivery arrived) and a negative number to remove it (damaged or lost items).</p>
+    <p class="text-sm text-moss px-2">A restock expires 30 days from today.</p>
   </aside>
 </div>
 {% endblock %}

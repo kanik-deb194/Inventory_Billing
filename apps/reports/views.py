@@ -9,6 +9,7 @@ from apps.accounts.decorators import manager_required
 from apps.billing.utils import parse_date
 from apps.core import pdf
 from apps.inventory.models import Product
+from apps.inventory.services import remove_expired_stock
 
 from . import services
 
@@ -48,6 +49,7 @@ def sales_history_pdf(request):
 
 @manager_required
 def stock_summary(request):
+    remove_expired_stock()
     summary, by_category, chart_data = services.stock_summary()
     return render(
         request, "reports/stock_summary.html",
@@ -57,6 +59,7 @@ def stock_summary(request):
 
 @manager_required
 def stock_summary_pdf(request):
+    remove_expired_stock()
     summary, by_category, _chart = services.stock_summary()
     low = Product.objects.low_stock().select_related("supplier").order_by("quantity", "name")
     return pdf.pdf_response(pdf.stock_summary_pdf(summary, by_category, low), f"stock-summary-{timezone.localdate()}.pdf")

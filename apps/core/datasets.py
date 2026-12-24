@@ -56,6 +56,9 @@ PRODUCT_COLUMNS = [
 def product_rows(request, low_only=False):
     from apps.inventory.filters import filter_products
     from apps.inventory.models import Product
+    from apps.inventory.services import remove_expired_stock
+
+    remove_expired_stock()
 
     qs = Product.objects.select_related("category", "supplier").order_by("name")
     if low_only:
@@ -69,11 +72,12 @@ def product_rows(request, low_only=False):
 
 def import_product(record, user):
     from apps.inventory.models import Category, Product, StockMovement, Supplier
-    from apps.inventory.services import adjust_stock
+    from apps.inventory.services import adjust_stock, remove_expired_stock
 
     sku = excel.as_text(record.get("SKU"), 40).upper()
     if not sku:
         raise ValueError("SKU is required.")
+    remove_expired_stock(Product.objects.filter(sku__iexact=sku).values("pk"))
     product = Product.objects.filter(sku__iexact=sku).first()
     created = product is None
     product = product or Product(sku=sku)

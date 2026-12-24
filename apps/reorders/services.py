@@ -6,7 +6,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.inventory.models import Product, StockMovement
-from apps.inventory.services import adjust_stock
+from apps.inventory.services import adjust_stock, remove_expired_stock
 
 from .models import ReorderRequest
 from .notifications import notify_supplier
@@ -64,7 +64,9 @@ def resend(reorder):
 
 @transaction.atomic
 def mark_received(reorder, user=None):
-    """Add the delivered quantity to stock and close the request."""
+    """Add the delivered quantity to stock and close the request. The delivery expires 30 days from today."""
+    # Before closing the request: while it is open, removing expired stock can't create a second one.
+    remove_expired_stock([reorder.product_id])
     reorder = ReorderRequest.objects.select_for_update().get(pk=reorder.pk)
     if not reorder.is_open:
         raise ValueError("This request is already closed.")

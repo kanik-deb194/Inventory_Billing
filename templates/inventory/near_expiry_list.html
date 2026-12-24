@@ -1,0 +1,61 @@
+{% extends base_template|default:"layouts/manager_base.html" %}
+{% load static %}
+{% block title %}Near expiry{% endblock %}
+{% block page_title %}Near expiry{% endblock %}
+{% block page_subtitle %}<p class="text-sm text-moss">Stock that expires within {{ near_expiry_days }} days. It is sold at {{ near_expiry_percent }}% off automatically.</p>{% endblock %}
+{% block page_actions %}<a href="{% url 'inventory:product_list' %}" class="neu-btn">Products</a>{% endblock %}
+{% block content %}
+<div class="neu-card p-4 md:p-6">
+  <div class="neu-table-wrap">
+    <table class="neu-table rows-stagger">
+      <thead><tr><th>Product</th><th>Expires</th><th class="text-right">Units</th><th class="text-right">Price</th></tr></thead>
+      <tbody>
+      {% for batch in batches %}
+        {% with product=batch.product %}
+        <tr>
+          <td>
+            <a href="{% url 'inventory:product_detail' product.pk %}" class="flex items-center gap-3 hover:text-moss">
+              <img src="{% if product.image %}{{ product.image.url }}{% else %}{% static 'images/placeholder-product.svg' %}{% endif %}" alt="" class="product-thumb h-10 w-10 hidden sm:block" width="40" height="40" loading="lazy">
+              <span><span class="font-semibold block">{{ product.name }}</span><span class="text-xs text-moss">{{ product.sku }}</span></span>
+            </a>
+          </td>
+          <td>
+            <span class="block whitespace-nowrap">{{ batch.expires_on|date:"d M Y" }}</span>
+            <span class="badge-low">{% if batch.days_left == 0 %}Today{% elif batch.days_left == 1 %}Tomorrow{% else %}{{ batch.days_left }} days left{% endif %}</span>
+          </td>
+          <td class="text-right tabular-nums">{{ batch.quantity }}</td>
+          <td class="text-right tabular-nums">
+            <span class="font-semibold">{{ CURRENCY|default:"৳" }}{{ product.near_expiry_price|floatformat:2 }}</span>
+            <s class="text-xs text-moss block">{{ CURRENCY|default:"৳" }}{{ product.price|floatformat:2 }}</s>
+          </td>
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr><td colspan="4" class="text-center text-moss py-10">Nothing expires within {{ near_expiry_days }} days.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if expired_products %}
+<div class="neu-card p-4 md:p-6 mt-6">
+  <h2 class="mb-4">Expired products</h2>
+  <p class="text-sm text-moss mb-4">Hidden from the product list and can't be sold. Each one returns when new stock is received.</p>
+  <div class="neu-table-wrap">
+    <table class="neu-table">
+      <thead><tr><th>Product</th><th>Expired</th><th>Reorder</th></tr></thead>
+      <tbody>
+      {% for product in expired_products %}
+        <tr>
+          <td><a href="{% url 'inventory:product_detail' product.pk %}" class="font-semibold hover:text-moss">{{ product.name }}</a></td>
+          <td class="whitespace-nowrap">{{ product.expired_on|date:"d M Y" }}</td>
+          <td>{% if product.has_open_reorder %}<span class="badge-low">Waiting for delivery</span>{% else %}<span class="badge-muted">None</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -80,7 +80,7 @@ class InvoiceForm(forms.Form):
         return self.cleaned_data.get("discount") or Decimal("0")
 
     def clean_items_json(self):
-        """Read the cart sent by the browser. Only product_id and quantity are used."""
+        """Read the cart sent by the browser. Only product_id, quantity and kind (which stock to give) are used."""
         raw = self.cleaned_data.get("items_json") or "[]"
         try:
             data = json.loads(raw)
@@ -104,8 +104,12 @@ class InvoiceForm(forms.Form):
                 raise forms.ValidationError("Every item needs a valid product and quantity.")
             if product_id <= 0 or quantity < 1:
                 raise forms.ValidationError("Quantities must be at least 1.")
-            merged[product_id] = merged.get(product_id, 0) + quantity
-            if merged[product_id] > MAX_QTY_PER_LINE:
+            kind = row.get("kind") or ""
+            if kind not in ("", "near", "later"):
+                raise forms.ValidationError("Every item needs a valid product and quantity.")
+            key = (product_id, kind)
+            merged[key] = merged.get(key, 0) + quantity
+            if merged[key] > MAX_QTY_PER_LINE:
                 raise forms.ValidationError(f"Quantity can't be more than {MAX_QTY_PER_LINE} for one product.")
-        self.cleaned_items = [{"product_id": pid, "quantity": qty} for pid, qty in merged.items()]
+        self.cleaned_items = [{"product_id": pid, "kind": kind, "quantity": qty} for (pid, kind), qty in merged.items()]
         return raw

@@ -247,7 +247,10 @@ def invoice_pdf(invoice):
 
     rows = []
     for i, item in enumerate(invoice.items.all(), start=1):
-        rows.append([i, esc(item.product_name or (item.product.name if item.product else "")),
+        name = esc(item.product_name or (item.product.name if item.product else ""))
+        if item.expiry_percent:
+            name += f" ({item.expiry_percent}% off, near expiry)"
+        rows.append([i, name,
                      money(item.unit_price), item.quantity, money(item.line_total)])
     story.append(_data_table(["#", "Item", "Unit price", "Qty", "Amount"], rows,
                              [10 * mm, None, 32 * mm, 18 * mm, 34 * mm], right_cols=(2, 3, 4), styles=s))

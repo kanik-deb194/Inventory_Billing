@@ -1,6 +1,7 @@
 from django import forms
+from django.utils import timezone
 
-from .models import Category, Product, StockMovement, Supplier
+from .models import Category, Product, StockBatch, StockMovement, Supplier
 
 
 class CategoryForm(forms.ModelForm):
@@ -81,6 +82,18 @@ class ProductForm(forms.ModelForm):
         if price is not None and cost is not None and cost > price:
             self.add_error("price", "The selling price can't be lower than the cost price.")
         return cleaned
+
+
+class BatchExpiryForm(forms.ModelForm):
+    class Meta:
+        model = StockBatch
+        fields = ("expires_on",)
+
+    def clean_expires_on(self):
+        date = self.cleaned_data["expires_on"]
+        if date and date < timezone.localdate():
+            raise forms.ValidationError("The expiry date can't be in the past.")
+        return date
 
 
 class StockAdjustForm(forms.Form):

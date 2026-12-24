@@ -15,7 +15,7 @@
         <tbody>
         {% for item in invoice.items.all %}
           <tr>
-            <td class="font-semibold">{{ item.product_name|default:item.product.name }}</td>
+            <td class="font-semibold">{{ item.product_name|default:item.product.name }}{% if item.expiry_percent %} <span class="badge-low">{{ item.expiry_percent }}% off, near expiry</span>{% endif %}</td>
             <td class="text-right tabular-nums">{{ CURRENCY|default:"৳" }}{{ item.unit_price|floatformat:2 }}</td>
             <td class="text-right tabular-nums">{{ item.quantity }}</td>
             <td class="text-right tabular-nums font-semibold">{{ CURRENCY|default:"৳" }}{{ item.line_total|floatformat:2 }}</td>

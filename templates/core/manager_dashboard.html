@@ -20,6 +20,14 @@
 </a>
 {% endif %}
 
+{% if near_expiry_count %}
+<a href="{% url 'inventory:near_expiry' %}" class="toast-warning !animate-none mb-6 flex items-center hover:shadow-neu transition-shadow">
+  <span class="h-7 w-7 shrink-0 rounded-full grid place-items-center font-bold shadow-neu-inset-sm text-warning">!</span>
+  <p class="flex-1 text-sm font-semibold">{{ near_expiry_count }} product{{ near_expiry_count|pluralize:" expires,s expire" }} within {{ near_expiry_days }} days and {{ near_expiry_count|pluralize:"is,are" }} now {{ near_expiry_percent }}% off.</p>
+  <span class="text-sm font-bold text-moss pr-2">View &rarr;</span>
+</a>
+{% endif %}
+
 <section class="grid grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6 mb-8 perspective">
   <div class="stat-tile" data-tilt data-tilt-max="6">
     <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></span>

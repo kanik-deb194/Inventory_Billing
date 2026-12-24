@@ -12,7 +12,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.accounts.decorators import manager_required, staff_required
 from apps.core import pdf
 from apps.core.pdf import pdf_response
-from apps.inventory.models import Product
+from apps.inventory.models import NEAR_EXPIRY_PERCENT, Product
+from apps.inventory.services import remove_expired_stock
 
 from .filters import filter_invoices
 from .forms import CustomerForm, InvoiceForm, VoucherForm
@@ -91,19 +92,33 @@ def invoice_pdf(request, pk):
 @staff_required
 @require_GET
 def product_search(request):
-    """JSON for the invoice builder: {"results": [{id, name, sku, price, stock, image}]}"""
+    """JSON for the invoice builder: {"results": [{id, name, sku, price, stock, image, near_stock, near_price, near_percent,
+    near_expires, later_expires}]}
+
+    near_stock = how many of the units expire soon and cost near_price. The other units cost price.
+    When a product has both, the invoice page lets the staff member choose which one to give.
+    """
     q = (request.GET.get("q") or "").strip()[:100]
     results = []
     if q:
-        products = Product.objects.filter(Q(name__icontains=q) | Q(sku__icontains=q)).order_by("-quantity", "name")[:10]
+        remove_expired_stock()
+        products = (
+            Product.objects.listed().with_batches()
+            .filter(Q(name__icontains=q) | Q(sku__icontains=q)).order_by("-quantity", "name")[:10]
+        )
         for p in products:
+            near, later = p.near_expiry_units, p.later_expiry
             try:
                 image = p.image.url if p.image else ""
             except Exception:  # storage not reachable: the browser shows the placeholder
                 image = ""
-            results.append(
-                {"id": p.pk, "name": p.name, "sku": p.sku, "price": str(p.price), "stock": p.quantity, "image": image}
-            )
+            results.append({
+                "id": p.pk, "name": p.name, "sku": p.sku, "price": str(p.price), "stock": p.quantity, "image": image,
+                "near_stock": near, "near_price": str(p.near_expiry_price),
+                "near_percent": NEAR_EXPIRY_PERCENT,
+                "near_expires": f"{p.next_expiry.expires_on:%d %b %Y}" if near else "",
+                "later_expires": f"{later:%d %b %Y}" if later else "",
+            })
     return JsonResponse({"results": results})
 
 

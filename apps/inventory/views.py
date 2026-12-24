@@ -1,17 +1,22 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_http_methods
+from django.utils import timezone
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.accounts.decorators import manager_required, staff_required
 
 from .filters import filter_products
-from .forms import CategoryForm, ProductForm, StockAdjustForm, SupplierForm
-from .models import Category, Product, StockMovement, Supplier
-from .services import adjust_stock
+from .forms import BatchExpiryForm, CategoryForm, ProductForm, StockAdjustForm, SupplierForm
+from .models import (
+    NEAR_EXPIRY_DAYS, NEAR_EXPIRY_PERCENT, SHELF_LIFE_DAYS, Category, Product, StockBatch, StockMovement, Supplier,
+)
+from .services import adjust_stock, remove_expired_stock
 
 
 # ---------------------------------------------------------------------------
@@ -19,17 +24,20 @@ from .services import adjust_stock
 # ---------------------------------------------------------------------------
 @staff_required
 def product_list(request):
-    products = Product.objects.select_related("category", "supplier")
+    remove_expired_stock()
+    products = Product.objects.select_related("category", "supplier").with_batches()
     products, filters = filter_products(products, request.GET)
     page_obj = Paginator(products, 15).get_page(request.GET.get("page"))
-    context = {"page_obj": page_obj, "categories": Category.objects.all(), **filters}
+    context = {"page_obj": page_obj, "categories": Category.objects.all(),
+               "near_expiry_percent": NEAR_EXPIRY_PERCENT, **filters}
     return render(request, "inventory/product_list.html", context)
 
 
 @staff_required
 def product_detail(request, pk):
-    product = get_object_or_404(Product.objects.select_related("category", "supplier"), pk=pk)
-    context = {"product": product}
+    remove_expired_stock([pk])
+    product = get_object_or_404(Product.objects.select_related("category", "supplier").with_batches(), pk=pk)
+    context = {"product": product, "near_expiry_percent": NEAR_EXPIRY_PERCENT, "today": timezone.localdate()}
     if request.user.is_manager:
         context["reorder_requests"] = product.reorder_requests.all()[:10]
         context["movements"] = product.movements.select_related("user")[:10]
@@ -84,6 +92,7 @@ def product_delete(request, pk):
 @manager_required
 @require_http_methods(["GET", "POST"])
 def stock_adjust(request, pk):
+    remove_expired_stock([pk])
     product = get_object_or_404(Product, pk=pk)
     form = StockAdjustForm(request.POST or None, product=product)
     if request.method == "POST":
@@ -106,12 +115,51 @@ def stock_adjust(request, pk):
 def low_stock(request):
     from apps.reorders.models import ReorderRequest
 
+    remove_expired_stock()
     open_reorder = ReorderRequest.objects.open().filter(product=OuterRef("pk"))
     products = (
         Product.objects.low_stock().select_related("supplier")
         .annotate(has_open_reorder=Exists(open_reorder)).order_by("quantity", "name")
     )
     return render(request, "inventory/low_stock_list.html", {"products": products})
+
+
+@staff_required
+def near_expiry(request):
+    """Stock that expires within 10 days. Managers also see the products that were hidden because they expired."""
+    from apps.reorders.models import ReorderRequest
+
+    remove_expired_stock()
+    today = timezone.localdate()
+    batches = (
+        StockBatch.objects.filter(
+            quantity__gt=0, expires_on__gte=today, expires_on__lte=today + timedelta(days=NEAR_EXPIRY_DAYS))
+        .select_related("product").order_by("expires_on", "product__name", "pk")
+    )
+    context = {"batches": batches, "near_expiry_days": NEAR_EXPIRY_DAYS, "near_expiry_percent": NEAR_EXPIRY_PERCENT,
+               "shelf_life_days": SHELF_LIFE_DAYS}
+    if request.user.is_manager:
+        open_reorder = ReorderRequest.objects.open().filter(product=OuterRef("pk"))
+        context["expired_products"] = (
+            Product.objects.filter(quantity=0, expired_on__isnull=False)
+            .annotate(has_open_reorder=Exists(open_reorder)).order_by("-expired_on", "name")
+        )
+    return render(request, "inventory/near_expiry_list.html", context)
+
+
+@manager_required
+@require_POST
+def batch_expiry(request, pk):
+    """Change the expiry date of one delivery (the date printed on the packet can differ from 30 days)."""
+    batch = get_object_or_404(StockBatch.objects.select_related("product"), pk=pk, quantity__gt=0)
+    form = BatchExpiryForm(request.POST, instance=batch)
+    if form.is_valid():
+        batch = form.save()
+        when = f"{batch.expires_on:%d %b %Y}" if batch.expires_on else "not set"
+        messages.success(request, f"Expiry date for {batch.quantity} × “{batch.product.name}” is now {when}.")
+    else:
+        messages.error(request, " ".join(form.errors.get("expires_on", ["Enter a valid date."])))
+    return redirect("inventory:product_detail", pk=batch.product_id)
 
 
 # ---------------------------------------------------------------------------

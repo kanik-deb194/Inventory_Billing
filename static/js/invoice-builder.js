@@ -6,14 +6,18 @@
  *  3. Live subtotal / discount / total (numbers count to their new value and flash briefly)
  *  4. Before submitting, writes the cart to the hidden field "items_json":
  *        [{"product_id": 3, "quantity": 2, "name": "...", "price": "12.50", "stock": 10, "image": "..."}]
- *     The server must ONLY trust product_id + quantity, then re-read prices and stock from the database.
+ *     The server must ONLY trust product_id + quantity + kind, then re-read prices and stock from the database.
  *
  *  5. Search customers by name or phone (GET data-customer-search-url?q=...). Nobody picked = walk-in customer.
  *  6. Managers only: the Voucher button (GET data-voucher-url). A voucher takes its percentage off what is
  *     left after the discount, needs a saved customer, and works once per customer (checked on the server).
  *
  * Expected JSON from the search URL:
- *   {"results": [{"id": 3, "name": "Rice 5kg", "sku": "RC-5", "price": "12.50", "stock": 10, "image": "https://..."}]}
+ *   {"results": [{"id": 3, "name": "Rice 5kg", "sku": "RC-5", "price": "12.50", "stock": 10, "image": "https://...",
+ *                 "near_stock": 3, "near_price": "11.25", "near_percent": 10,
+ *                 "near_expires": "28 Dec 2026", "later_expires": "23 Jan 2027"}]}
+ *   near_stock = units that expire soon and cost near_price; the rest cost the normal price. A product with
+ *   both is listed twice, so the customer's choice is picked. Each choice ("near" / "later") is its own cart line.
  */
 (function () {
   "use strict";
@@ -43,13 +47,28 @@
     form.appendChild(hidden);
   }
 
-  /** cart: product_id -> {id, name, price (cents), stock, image, qty} */
+  /** cart: "product_id:kind" -> {key, product (search result), kind, id, name, price (cents), stock, image, qty} */
   var cart = new Map();
   var voucher = null;       // {id, name, percent}, or null
 
   /* ---------- money helpers (work in cents to avoid floating point errors) ---------- */
   function toCents(v) { return Math.round((parseFloat(v) || 0) * 100); }
   function money(cents) { return currency + (cents / 100).toFixed(2); }
+
+  /* ---------- which stock: "near" = expires soon, discounted; "later" = later date, full price ---------- */
+  function unitsOf(p, kind) {
+    var near = parseInt(p.near_stock, 10) || 0;
+    return kind === "near" ? near : (parseInt(p.stock, 10) || 0) - near;
+  }
+  function makeItem(p, kind, qty) {
+    return { key: p.id + ":" + kind, product: p, kind: kind, id: p.id, name: p.name, image: p.image, qty: qty,
+             price: toCents(kind === "near" ? p.near_price : p.price), stock: unitsOf(p, kind) };
+  }
+  function hasChoice(p) { return unitsOf(p, "near") > 0 && unitsOf(p, "later") > 0; }
+  function kindLabel(p, kind) {      // "" when there is nothing to tell
+    if (kind === "near") return "Near expiry: " + p.near_expires + ", " + p.near_percent + "% off";
+    return hasChoice(p) ? "Later date: " + (p.later_expires || "no expiry date") : "";
+  }
 
   /* ---------- animation helpers ---------- */
   var reduce = window.prefersLessMotion();
@@ -83,7 +102,7 @@
   }
 
   /* ---------- rendering ---------- */
-  var nodes = new Map();     // product_id -> <li> already on screen
+  var nodes = new Map();     // cart key -> <li> already on screen
 
   function render() {
     var subtotal = 0, units = 0;
@@ -100,7 +119,7 @@
       var node = nodes.get(id), isNew = !node;
       if (isNew) {
         node = tpl.content.firstElementChild.cloneNode(true);
-        node.dataset.id = item.id;
+        node.dataset.id = item.key;
         var img = node.querySelector("[data-item-image]");
         img.src = item.image || placeholder;
         img.alt = item.name;
@@ -119,6 +138,15 @@
       node.querySelector("[data-qty-inc]").disabled = item.qty >= item.stock;
       var total = node.querySelector("[data-item-total]");
       total.textContent = money(item.price * item.qty);
+      var label = node.querySelector("[data-item-near]"), text = kindLabel(item.product, item.kind);
+      label.textContent = text;
+      label.classList.toggle("hidden", !text);
+      label.classList.toggle("text-warning", item.kind === "near");
+      label.classList.toggle("text-moss", item.kind !== "near");
+      var other = makeItem(item.product, item.kind === "near" ? "later" : "near", 1);
+      var swap = node.querySelector("[data-item-switch]");
+      swap.classList.toggle("hidden", !hasChoice(item.product));
+      swap.textContent = (other.kind === "near" ? "Give near expiry" : "Give later date") + " (" + money(other.price) + ")";
       if (changed) { replay(qty, "qty-pop"); replay(total, "value-flash"); }
       subtotal += item.price * item.qty;
       units += item.qty;
@@ -148,21 +176,24 @@
   function sync() {
     var payload = [];
     cart.forEach(function (i) {
-      payload.push({ product_id: i.id, quantity: i.qty, name: i.name, price: (i.price / 100).toFixed(2), stock: i.stock, image: i.image || "" });
+      var p = i.product;
+      payload.push({ product_id: i.id, quantity: i.qty, kind: i.kind, name: p.name, price: p.price, stock: p.stock, image: p.image || "",
+        near_stock: p.near_stock, near_price: p.near_price, near_percent: p.near_percent,
+        near_expires: p.near_expires, later_expires: p.later_expires });
     });
     hidden.value = JSON.stringify(payload);
   }
 
   /* ---------- cart actions ---------- */
-  function addProduct(p) {
-    var stock = parseInt(p.stock, 10) || 0;
-    if (stock <= 0) { notify(p.name + " is out of stock.", "warning"); return; }
-    var existing = cart.get(String(p.id));
+  function addProduct(p, kind) {
+    var item = makeItem(p, kind, 1);
+    if (item.stock <= 0) { notify(p.name + " is out of stock.", "warning"); return; }
+    var existing = cart.get(item.key);
     if (existing) {
       if (existing.qty >= existing.stock) { notify("Only " + existing.stock + " of " + existing.name + " in stock.", "warning"); return; }
       existing.qty += 1;
     } else {
-      cart.set(String(p.id), { id: p.id, name: p.name, price: toCents(p.price), stock: stock, image: p.image, qty: 1 });
+      cart.set(item.key, item);
     }
     render();
   }
@@ -177,12 +208,30 @@
     render();
   }
 
+  /** Move a line to the other stock (near expiry <-> later date), as many units as that stock has. */
+  function switchStock(key) {
+    var item = cart.get(key);
+    var other = makeItem(item.product, item.kind === "near" ? "later" : "near", 0);
+    other = cart.get(other.key) || other;
+    var units = Math.min(item.qty, other.stock - other.qty);
+    if (units < item.qty) {
+      notify("Only " + other.stock + " " + (other.kind === "near" ? "near-expiry " : "later-date ") + item.name + " in stock.", "warning");
+    }
+    if (units <= 0) return;
+    other.qty += units;
+    item.qty -= units;
+    cart.set(other.key, other);
+    if (item.qty === 0) cart.delete(key);
+    render();
+  }
+
   cartList.addEventListener("click", function (e) {
     var row = e.target.closest("[data-cart-item]");
     if (!row) return;
     var id = row.dataset.id, item = cart.get(id);
     if (e.target.closest("[data-qty-inc]")) setQty(id, item.qty + 1);
     else if (e.target.closest("[data-qty-dec]")) { if (item.qty > 1) setQty(id, item.qty - 1); }
+    else if (e.target.closest("[data-item-switch]")) switchStock(id);
     else if (e.target.closest("[data-item-remove]")) { cart.delete(id); render(); }
   });
   cartList.addEventListener("change", function (e) {
@@ -195,10 +244,14 @@
   /* ---------- product search ---------- */
   var timer, controller, activeIndex = -1, lastResults = [];
 
-  function closeResults() { resultsBox.classList.add("hidden"); resultsBox.innerHTML = ""; activeIndex = -1; searchInput.setAttribute("aria-expanded", "false"); }
+  function closeResults() { clearTimeout(timer); if (controller) controller.abort(); resultsBox.classList.add("hidden"); resultsBox.innerHTML = ""; activeIndex = -1; searchInput.setAttribute("aria-expanded", "false"); }
 
   function showResults(list) {
-    lastResults = list;
+    lastResults = [];                      // [{product, kind}], a product with both kinds of stock gives two rows
+    list.forEach(function (p) {
+      if (unitsOf(p, "near") > 0) lastResults.push({ product: p, kind: "near" });
+      if (unitsOf(p, "later") > 0 || unitsOf(p, "near") <= 0) lastResults.push({ product: p, kind: "later" });
+    });
     resultsBox.innerHTML = "";
     activeIndex = -1;
     if (!list.length) {
@@ -207,11 +260,12 @@
       li.textContent = "No products found.";
       resultsBox.appendChild(li);
     }
-    list.forEach(function (p, idx) {
+    lastResults.forEach(function (row, idx) {
+      var p = row.product, units = unitsOf(p, row.kind);
       var li = document.createElement("li");
       li.setAttribute("role", "option");
       li.dataset.index = idx;
-      var out = (parseInt(p.stock, 10) || 0) <= 0;
+      var out = units <= 0;
       li.className = "flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer hover:shadow-neu-inset-sm" + (out ? " opacity-50" : "");
       var img = document.createElement("img");
       img.className = "product-thumb h-9 w-9"; img.width = 36; img.height = 36; img.alt = "";
@@ -220,9 +274,15 @@
       text.className = "flex-1 min-w-0";
       var name = document.createElement("p"); name.className = "font-semibold truncate"; name.textContent = p.name;
       var meta = document.createElement("p"); meta.className = "text-xs text-moss";
-      meta.textContent = (p.sku ? p.sku + " · " : "") + (out ? "Out of stock" : p.stock + " in stock");
+      meta.textContent = (p.sku ? p.sku + " · " : "") + (out ? "Out of stock" : units + " in stock");
       text.append(name, meta);
-      var price = document.createElement("span"); price.className = "font-bold tabular-nums"; price.textContent = money(toCents(p.price));
+      if (kindLabel(p, row.kind)) {
+        var which = document.createElement("p");
+        which.className = "text-xs font-semibold " + (row.kind === "near" ? "text-warning" : "text-moss");
+        which.textContent = kindLabel(p, row.kind);
+        text.appendChild(which);
+      }
+      var price = document.createElement("span"); price.className = "font-bold tabular-nums"; price.textContent = money(toCents(row.kind === "near" ? p.near_price : p.price));
       li.append(img, text, price);
       resultsBox.appendChild(li);
     });
@@ -251,9 +311,9 @@
   });
 
   function pick(idx) {
-    var p = lastResults[idx];
-    if (!p) return;
-    addProduct(p);
+    var row = lastResults[idx];
+    if (!row) return;
+    addProduct(row.product, row.kind);
     searchInput.value = "";
     closeResults();
     searchInput.focus();
@@ -501,10 +561,10 @@
   try {
     var saved = JSON.parse(hidden.value || "[]");
     saved.forEach(function (i) {
-      cart.set(String(i.product_id), {
-        id: i.product_id, name: i.name || "Product #" + i.product_id, price: toCents(i.price),
-        stock: parseInt(i.stock, 10) || i.quantity, image: i.image, qty: parseInt(i.quantity, 10) || 1,
-      });
+      i.id = i.product_id;
+      i.name = i.name || "Product #" + i.product_id;
+      var item = makeItem(i, i.kind === "near" ? "near" : "later", parseInt(i.quantity, 10) || 1);
+      cart.set(item.key, item);
     });
   } catch (err) { /* ignore broken data, start with an empty cart */ }
   if (voucherField) {        // keep the picked voucher after a validation error

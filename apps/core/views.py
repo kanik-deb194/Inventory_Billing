@@ -15,7 +15,8 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.accounts.decorators import role_required, staff_required
 from apps.accounts.models import User
 from apps.billing.models import Invoice
-from apps.inventory.models import Product, Supplier
+from apps.inventory.models import NEAR_EXPIRY_DAYS, NEAR_EXPIRY_PERCENT, Product, StockBatch, Supplier
+from apps.inventory.services import remove_expired_stock
 from apps.reorders.models import ReorderRequest
 
 from . import team
@@ -35,6 +36,7 @@ def home(request):
 
 @role_required(User.Role.MANAGER)
 def manager_dashboard(request):
+    remove_expired_stock()
     today = timezone.localdate()
     today_invoices = Invoice.objects.filter(created_at__date=today)
     today_totals = today_invoices.aggregate(total=Sum("total"), count=Count("id"))
@@ -43,13 +45,18 @@ def manager_dashboard(request):
     stats = {
         "today_sales": today_totals["total"] or 0,
         "today_invoices": today_totals["count"] or 0,
-        "total_products": Product.objects.count(),
+        "total_products": Product.objects.listed().count(),
         "total_suppliers": Supplier.objects.count(),
         "low_stock_count": low_stock.count(),
         "pending_reorders": ReorderRequest.objects.open().count(),
     }
+    near_expiry = StockBatch.objects.filter(
+        quantity__gt=0, expires_on__gte=today, expires_on__lte=today + timedelta(days=NEAR_EXPIRY_DAYS))
     context = {
         "stats": stats,
+        "near_expiry_count": near_expiry.order_by().values("product").distinct().count(),
+        "near_expiry_days": NEAR_EXPIRY_DAYS,
+        "near_expiry_percent": NEAR_EXPIRY_PERCENT,
         "recent_invoices": Invoice.objects.select_related("customer", "cashier")[:8],
         "low_stock_products": low_stock.order_by("quantity")[:6],
         "recent_reorders": ReorderRequest.objects.select_related("product", "supplier")[:6],

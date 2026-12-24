@@ -9,6 +9,9 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if product.is_expired %}
+<div class="toast-warning !animate-none mb-6"><p class="text-sm font-semibold">All stock expired on {{ product.expired_on|date:"d M Y" }}. This product is hidden from the product list until new stock arrives.</p></div>
+{% endif %}
 <div class="grid lg:grid-cols-3 gap-6">
   <section class="neu-card">
     <div class="neu-inset p-3 mb-4">
@@ -34,6 +37,38 @@
         {% if user.role == "manager" %}<div class="neu-inset"><dt class="stat-label">Cost price</dt><dd class="font-semibold">{{ CURRENCY|default:"৳" }}{{ product.cost_price|floatformat:2 }}</dd></div>{% endif %}
         <div class="neu-inset"><dt class="stat-label">Last updated</dt><dd class="font-semibold">{{ product.updated_at|date:"d M Y, H:i"|default:"—" }}</dd></div>
       </dl>
+    </div>
+
+    <div class="neu-card">
+      <h2 class="mb-4">Expiry dates</h2>
+      <div class="neu-table-wrap">
+        <table class="neu-table">
+          <thead><tr><th>Received</th><th>In stock</th><th>Expires</th><th class="text-right">Price now</th></tr></thead>
+          <tbody>
+          {% for batch in product.fresh_batches %}
+            <tr>
+              <td class="whitespace-nowrap">{{ batch.received_on|date:"d M Y" }}</td><td class="tabular-nums">{{ batch.quantity }}</td>
+              <td>
+                {% if user.role == "manager" %}
+                <form method="post" action="{% url 'inventory:batch_expiry' batch.pk %}" class="neu-form flex flex-wrap items-center gap-3">
+                  {% csrf_token %}
+                  <input type="date" name="expires_on" value="{{ batch.expires_on|date:'Y-m-d' }}" min="{{ today|date:'Y-m-d' }}" class="flex-1 min-w-[9rem]" aria-label="Expiry date">
+                  <button type="submit" class="neu-btn neu-btn-sm">Save</button>
+                </form>
+                {% else %}{{ batch.expires_on|date:"d M Y"|default:"No expiry date" }}{% endif %}
+              </td>
+              <td class="text-right tabular-nums">
+                {% if batch.is_near_expiry %}<span class="font-semibold">{{ CURRENCY|default:"৳" }}{{ product.near_expiry_price|floatformat:2 }}</span> <span class="badge-low">{{ near_expiry_percent }}% off</span>
+                {% else %}{{ CURRENCY|default:"৳" }}{{ product.price|floatformat:2 }}{% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-center text-moss py-6">Nothing in stock.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="field-help mt-3">When some stock is near expiry, you choose on the invoice which stock to give the customer.</p>
     </div>
 
     {% if user.role == "manager" %}
